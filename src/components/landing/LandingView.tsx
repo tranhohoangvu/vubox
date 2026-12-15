@@ -68,7 +68,7 @@ export function LandingView({ onOpenTool }: LandingViewProps) {
                     </div>
 
                     <div className="lp-dark-body">
-                        {selectedPreview === "qr" ? (
+                        {selectedPreview === "qr" && (
                             <div className="lp-mock-panel">
                                 <div className="lp-mock-line">
                                     <span className="lp-mock-key">INPUT</span>
@@ -83,7 +83,9 @@ export function LandingView({ onOpenTool }: LandingViewProps) {
                                     <span className="lp-mock-accent">0 bytes sent to server</span>
                                 </div>
                             </div>
-                        ) : (
+                        )}
+
+                        {selectedPreview === "image-converter" && (
                             <div className="lp-mock-panel">
                                 <div className="lp-mock-line">
                                     <span className="lp-mock-key">SOURCE</span>
@@ -100,11 +102,30 @@ export function LandingView({ onOpenTool }: LandingViewProps) {
                             </div>
                         )}
 
+                        {selectedPreview === "image-resizer" && (
+                            <div className="lp-mock-panel">
+                                <div className="lp-mock-line">
+                                    <span className="lp-mock-key">ORIGINAL</span>
+                                    <span className="lp-mock-val">1920 × 1080px · Locked</span>
+                                </div>
+                                <div className="lp-mock-line">
+                                    <span className="lp-mock-key">RESIZE</span>
+                                    <span className="lp-mock-val">1280 × 720px</span>
+                                </div>
+                                <div className="lp-mock-line">
+                                    <span className="lp-mock-key">RUNTIME</span>
+                                    <span className="lp-mock-accent">Canvas local · Instant</span>
+                                </div>
+                            </div>
+                        )}
+
                         <div className="lp-dark-footer">
                             <span className="lp-dark-hint">
                                 {selectedPreview === "qr"
                                     ? "Tạo mã QR tĩnh không bao giờ hết hạn"
-                                    : "Chuyển đổi PNG ↔ JPG ↔ WEBP bằng Canvas"}
+                                    : selectedPreview === "image-converter"
+                                        ? "Chuyển đổi PNG ↔ JPG ↔ WEBP bằng Canvas"
+                                        : "Tùy chỉnh rộng/cao, giữ tỉ lệ gốc mặc định"}
                             </span>
                             <button
                                 type="button"
@@ -163,7 +184,7 @@ export function LandingView({ onOpenTool }: LandingViewProps) {
                         <div className="lp-bento-tag">Modular Tools</div>
                     </div>
 
-                    {/* Card 4: Sand / Warm Card (2 cols) */}
+                    {/* Card 4: Sand / Warm Card (1 col — cùng hàng với Card 3 & Card 5) */}
                     <div
                         onClick={() => onOpenTool("image-converter")}
                         role="button"
@@ -171,16 +192,36 @@ export function LandingView({ onOpenTool }: LandingViewProps) {
                         onKeyDown={(e) =>
                             e.key === "Enter" && onOpenTool("image-converter")
                         }
-                        className="lp-bento-card lp-bento-sand lp-span-2"
+                        className="lp-bento-card lp-bento-sand cursor-pointer"
                     >
                         <div>
                             <span className="lp-bento-eyebrow">Công cụ 02 · Sẵn sàng</span>
-                            <h2 className="lp-bento-heading">Chuyển đổi định dạng ảnh</h2>
+                            <h3 className="lp-bento-sub">Chuyển đổi định dạng ảnh</h3>
                             <p className="lp-bento-copy">
                                 Kéo thả ảnh PNG, JPG hoặc WEBP, điều chỉnh mức nén và xem dung lượng thay đổi ngay lập tức trước khi tải.
                             </p>
                         </div>
                         <div className="lp-bento-action">Mở trình đổi đuôi ảnh →</div>
+                    </div>
+
+                    {/* Card 5: White Card (1 col — cùng hàng) */}
+                    <div
+                        onClick={() => onOpenTool("image-resizer")}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) =>
+                            e.key === "Enter" && onOpenTool("image-resizer")
+                        }
+                        className="lp-bento-card lp-bento-white cursor-pointer"
+                    >
+                        <div>
+                            <span className="lp-bento-eyebrow">Công cụ 03 · Sẵn sàng</span>
+                            <h3 className="lp-bento-sub">Thay đổi kích thước ảnh</h3>
+                            <p className="lp-bento-copy">
+                                Nhập chiều rộng hoặc chiều cao tùy chỉnh, giữ tỉ lệ khung hình mặc định và xem kích thước gốc sang kích thước mới.
+                            </p>
+                        </div>
+                        <div className="lp-bento-action">Mở trình resize ảnh →</div>
                     </div>
                 </div>
             </section>

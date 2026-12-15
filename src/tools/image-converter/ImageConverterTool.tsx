@@ -210,8 +210,8 @@ export function ImageConverterTool() {
                                         type="button"
                                         onClick={() => setSelectedIndex(idx)}
                                         className={`w-full flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-left text-xs transition cursor-pointer ${idx === selectedIndex
-                                                ? "border-[#0e0e0f] bg-[#faf6f1] font-medium"
-                                                : "border-[#dfddd8] bg-white hover:bg-[#faf6f1]"
+                                            ? "border-[#0e0e0f] bg-[#faf6f1] font-medium"
+                                            : "border-[#dfddd8] bg-white hover:bg-[#faf6f1]"
                                             }`}
                                     >
                                         <span className="truncate text-[#0e0e0f]">
@@ -296,6 +296,27 @@ export function ImageConverterTool() {
                     )}
                 </div>
             </div>
+
+            <aside className="rp-note-card" aria-label="Lưu ý về định dạng và nền ảnh">
+                <h2 className="rp-note-title">Lưu ý khi đổi định dạng & nền ảnh</h2>
+                <ul className="rp-note-list">
+                    <li>
+                        <strong>Có nền → đổi sang PNG hoặc WEBP:</strong> Giữ nguyên là có
+                        nền.
+                    </li>
+                    <li>
+                        <strong>
+                            Không có nền (trong suốt) → đổi sang PNG hoặc WEBP:
+                        </strong>{" "}
+                        Giữ nguyên là không có nền.
+                    </li>
+                    <li>
+                        <strong>Không có nền (trong suốt) → đổi sang JPG:</strong> JPG không
+                        hỗ trợ trong suốt nên sẽ tự lót nền (mặc định màu trắng) thành ảnh
+                        có nền.
+                    </li>
+                </ul>
+            </aside>
         </div>
     );
 }

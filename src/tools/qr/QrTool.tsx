@@ -3,14 +3,19 @@
 import { useEffect, useState } from "react";
 import {
     generateQrOutputs,
+    normalizeAndValidateUrl,
     QrMode,
     WifiEncryption,
 } from "./qr-engine";
 
-const PRESETS = [
-    { name: "Ink", fg: "#0e0e0f", bg: "#ffffff" },
-    { name: "Coral", fg: "#e25d33", bg: "#ffffff" },
-    { name: "Charcoal", fg: "#312e2e", bg: "#faf6f1" },
+const CODE_COLORS = [
+    { name: "Đen", value: "#0e0e0f" },
+    { name: "San hô", value: "#e25d33" },
+];
+
+const BG_COLORS = [
+    { name: "Trắng", value: "#ffffff" },
+    { name: "Kem", value: "#faf6f1" },
 ];
 
 const SIZES = [512, 1024, 2048];
@@ -33,6 +38,11 @@ export function QrTool() {
         svgString: string;
     } | null>(null);
 
+    const urlCheck =
+        mode === "url" && input.trim().length > 0
+            ? normalizeAndValidateUrl(input)
+            : { valid: true, normalizedUrl: "" };
+
     useEffect(() => {
         let active = true;
         generateQrOutputs({
@@ -54,6 +64,15 @@ export function QrTool() {
         setNotice(msg);
         window.setTimeout(() => setNotice(""), 2200);
     }
+
+    function resetColors() {
+        setFgColor("#0e0e0f");
+        setBgColor("#ffffff");
+    }
+
+    const isDefaultColors =
+        fgColor.toLowerCase() === "#0e0e0f" &&
+        bgColor.toLowerCase() === "#ffffff";
 
     function download(format: "png" | "svg") {
         if (!qrData) return;
@@ -100,7 +119,6 @@ export function QrTool() {
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
-                    {/* Chế độ QR */}
                     <div>
                         <span className="rp-label">Loại mã QR</span>
                         <div className="rp-seg">
@@ -128,7 +146,6 @@ export function QrTool() {
                         </div>
                     </div>
 
-                    {/* Form nhập liệu theo mode */}
                     {mode === "wifi" ? (
                         <div className="rp-stack">
                             <div>
@@ -199,68 +216,111 @@ export function QrTool() {
                                 }
                                 className="rp-input"
                             />
+                            {mode === "url" && input.trim().length > 0 && !urlCheck.valid && (
+                                <p className="mt-2 text-xs text-[#e25d33]">
+                                    Vui lòng nhập đường dẫn hợp lệ (ví dụ: example.com hoặc https://example.com).
+                                </p>
+                            )}
                         </div>
                     )}
 
-                    {qrData?.formattedValue && (
-                        <p className="truncate text-xs text-[#76716f] -mt-2">
-                            Payload: {qrData.formattedValue}
-                        </p>
-                    )}
-
-                    {/* Màu sắc & Color picker */}
-                    <div>
-                        <div className="flex items-center justify-between mb-2">
+                    {/* Màu sắc: phân cấp rõ mục cha và hai mục con */}
+                    <div className="rp-stack !gap-3">
+                        <div className="flex items-center justify-between">
                             <span className="rp-label !mb-0">Màu sắc</span>
-                            <div className="flex items-center gap-3 text-xs text-[#52545a]">
-                                <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <span>Mã</span>
-                                    <input
-                                        type="color"
-                                        value={fgColor}
-                                        onChange={(e) => setFgColor(e.target.value)}
-                                        className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                                    />
-                                </label>
-                                <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <span>Nền</span>
-                                    <input
-                                        type="color"
-                                        value={bgColor}
-                                        onChange={(e) => setBgColor(e.target.value)}
-                                        className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                                    />
-                                </label>
-                            </div>
+                            <button
+                                type="button"
+                                onClick={resetColors}
+                                disabled={isDefaultColors}
+                                className="text-xs font-medium text-[#52545a] underline cursor-pointer bg-transparent border-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:no-underline"
+                            >
+                                Mặc định đen trắng
+                            </button>
                         </div>
 
-                        <div className="rp-chips">
-                            {PRESETS.map((p) => {
-                                const active =
-                                    fgColor.toLowerCase() === p.fg.toLowerCase() &&
-                                    bgColor.toLowerCase() === p.bg.toLowerCase();
-                                return (
-                                    <button
-                                        key={p.name}
-                                        type="button"
-                                        onClick={() => {
-                                            setFgColor(p.fg);
-                                            setBgColor(p.bg);
-                                        }}
-                                        className={`rp-chip ${active ? "is-active" : ""}`}
-                                    >
+                        <div className="pl-3.5 border-l border-[#dfddd8] space-y-3.5">
+                            <div>
+                                <span className="rp-label text-xs text-[#52545a]">
+                                    · Màu mã
+                                </span>
+                                <div className="rp-chips items-center">
+                                    {CODE_COLORS.map((c) => {
+                                        const active =
+                                            fgColor.toLowerCase() === c.value.toLowerCase();
+                                        return (
+                                            <button
+                                                key={c.name}
+                                                type="button"
+                                                onClick={() => setFgColor(c.value)}
+                                                className={`rp-chip ${active ? "is-active" : ""}`}
+                                            >
+                                                <span
+                                                    className="rp-chip-dot"
+                                                    style={{ backgroundColor: c.value }}
+                                                />
+                                                <span>{c.name}</span>
+                                            </button>
+                                        );
+                                    })}
+
+                                    <label className="rp-chip cursor-pointer">
                                         <span
                                             className="rp-chip-dot"
-                                            style={{ backgroundColor: p.fg }}
+                                            style={{ backgroundColor: fgColor }}
                                         />
-                                        <span>{p.name}</span>
-                                    </button>
-                                );
-                            })}
+                                        <span>Tùy chọn</span>
+                                        <input
+                                            type="color"
+                                            value={fgColor}
+                                            onChange={(e) => setFgColor(e.target.value)}
+                                            className="sr-only"
+                                        />
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <span className="rp-label text-xs text-[#52545a]">
+                                    · Màu nền
+                                </span>
+                                <div className="rp-chips items-center">
+                                    {BG_COLORS.map((b) => {
+                                        const active =
+                                            bgColor.toLowerCase() === b.value.toLowerCase();
+                                        return (
+                                            <button
+                                                key={b.name}
+                                                type="button"
+                                                onClick={() => setBgColor(b.value)}
+                                                className={`rp-chip ${active ? "is-active" : ""}`}
+                                            >
+                                                <span
+                                                    className="rp-chip-dot"
+                                                    style={{ backgroundColor: b.value }}
+                                                />
+                                                <span>{b.name}</span>
+                                            </button>
+                                        );
+                                    })}
+
+                                    <label className="rp-chip cursor-pointer">
+                                        <span
+                                            className="rp-chip-dot"
+                                            style={{ backgroundColor: bgColor }}
+                                        />
+                                        <span>Tùy chọn</span>
+                                        <input
+                                            type="color"
+                                            value={bgColor}
+                                            onChange={(e) => setBgColor(e.target.value)}
+                                            className="sr-only"
+                                        />
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Kích thước xuất file PNG */}
                     <div>
                         <span className="rp-label">Độ phân giải PNG</span>
                         <div className="rp-chips">
@@ -278,7 +338,6 @@ export function QrTool() {
                     </div>
                 </div>
 
-                {/* Khung xem trước */}
                 <div className="rp-card-coral">
                     <div className="flex items-center justify-between text-xs font-medium text-[#1a1919]">
                         <span>Xem trước trực tiếp</span>
@@ -292,7 +351,9 @@ export function QrTool() {
                             <span className="text-xs text-[#76716f]">
                                 {mode === "wifi"
                                     ? "Nhập tên Wi-Fi để tạo mã QR"
-                                    : "Nhập nội dung để tạo QR"}
+                                    : mode === "url"
+                                        ? "Nhập đường dẫn hợp lệ để tạo mã QR"
+                                        : "Nhập nội dung để tạo QR"}
                             </span>
                         )}
                     </div>

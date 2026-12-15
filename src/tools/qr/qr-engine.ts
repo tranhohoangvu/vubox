@@ -23,6 +23,38 @@ function escapeWifiField(value: string): string {
     return value.replace(/([\\;,:"])/g, "\\$1");
 }
 
+export function normalizeAndValidateUrl(input: string): {
+    valid: boolean;
+    normalizedUrl: string;
+} {
+    const trimmed = input.trim();
+    if (!trimmed) {
+        return { valid: false, normalizedUrl: "" };
+    }
+
+    const withProtocol = /^https?:\/\//i.test(trimmed)
+        ? trimmed
+        : `https://${trimmed}`;
+
+    try {
+        const parsed = new URL(withProtocol);
+        const hostname = parsed.hostname;
+        const hasValidDomain =
+            !trimmed.includes(" ") &&
+            (hostname.includes(".") || hostname === "localhost");
+
+        if (
+            (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+            hasValidDomain
+        ) {
+            return { valid: true, normalizedUrl: parsed.toString() };
+        }
+        return { valid: false, normalizedUrl: "" };
+    } catch {
+        return { valid: false, normalizedUrl: "" };
+    }
+}
+
 export function buildQrPayload(options: QrOptions): string {
     if (options.mode === "wifi") {
         const ssid = options.wifi?.ssid.trim() ?? "";
@@ -36,8 +68,9 @@ export function buildQrPayload(options: QrOptions): string {
     const trimmed = options.rawValue.trim();
     if (!trimmed) return "";
 
-    if (options.mode === "url" && !/^https?:\/\//i.test(trimmed)) {
-        return `https://${trimmed}`;
+    if (options.mode === "url") {
+        const check = normalizeAndValidateUrl(trimmed);
+        return check.valid ? check.normalizedUrl : "";
     }
 
     return trimmed;

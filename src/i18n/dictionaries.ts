@@ -11,6 +11,8 @@ export const DICTIONARIES = {
         },
         footer: {
             tagline: "VuBox · Xử lý trực tiếp trên trình duyệt, không lưu database",
+            version: "v0.1.0",
+            copyright: "© 2026 VuBox",
         },
         landing: {
             kicker: "VuBox · Client-side Toolkit",
@@ -197,6 +199,8 @@ export const DICTIONARIES = {
         },
         footer: {
             tagline: "VuBox · Runs locally in your browser, zero database",
+            version: "v0.1.0",
+            copyright: "© 2026 VuBox",
         },
         landing: {
             kicker: "VuBox · Client-side Toolkit",

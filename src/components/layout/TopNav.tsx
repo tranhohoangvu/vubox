@@ -1,59 +1,55 @@
-interface TopNavProps {
-    onGoHome: () => void;
-    onGoTools: () => void;
-    view: "landing" | "tools";
-}
+"use client";
 
-function VuBoxMark({ size = 22 }: { size?: number }) {
+import { Suspense } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useApp } from "@/context/AppProviders";
+
+function TopNavActions() {
+    const pathname = usePathname();
+    const { theme, toggleTheme, locale, toggleLocale, t } = useApp();
+    const isInToolsArea = pathname.startsWith("/tools");
+
     return (
-        <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-        >
-            <rect
-                x="3"
-                y="4"
-                width="18"
-                height="16"
-                rx="5"
-                fill="#ff764c"
-            />
-            <path
-                d="M8.2 9.5L12 15.2L15.8 9.5"
-                stroke="#ffffff"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-        </svg>
+        <div className="flex items-center gap-2.5">
+            <Link
+                href={isInToolsArea ? "/" : "/tools"}
+                className="rp-pill-badge"
+            >
+                {isInToolsArea ? t.nav.backHome : t.nav.exploreTools}
+            </Link>
+            <button
+                type="button"
+                onClick={toggleLocale}
+                className="rp-pill-badge cursor-pointer"
+            >
+                {locale.toUpperCase()}
+            </button>
+            <button
+                type="button"
+                onClick={toggleTheme}
+                className="rp-pill-badge cursor-pointer"
+            >
+                {theme === "dark" ? t.nav.themeLight : t.nav.themeDark}
+            </button>
+        </div>
     );
 }
 
-export function TopNav({ onGoHome, onGoTools, view }: TopNavProps) {
+export function TopNav() {
+    const { t } = useApp();
+
     return (
         <header className="rp-nav">
             <div className="rp-nav-inner">
-                <button
-                    type="button"
-                    onClick={onGoHome}
-                    className="rp-brand bg-transparent border-0 p-0"
-                >
-                    <VuBoxMark size={30} />
+                <Link href="/" className="rp-brand">
+                    <span className="rp-brand-dot" />
                     <span>VuBox</span>
-                </button>
+                </Link>
 
-                <div className="flex items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={view === "landing" ? onGoTools : onGoHome}
-                        className="rp-pill-badge cursor-pointer"
-                    >
-                        {view === "landing" ? "Vào công cụ" : "Trang giới thiệu"}
-                    </button>
-                </div>
+                <Suspense fallback={<div className="rp-pill-badge">{t.nav.exploreTools}</div>}>
+                    <TopNavActions />
+                </Suspense>
             </div>
         </header>
     );

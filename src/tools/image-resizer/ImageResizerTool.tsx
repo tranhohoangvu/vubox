@@ -1,6 +1,8 @@
 "use client";
 
 import { ChangeEvent, DragEvent, useEffect, useRef, useState } from "react";
+import { useApp } from "@/context/AppProviders";
+import { DICTIONARIES, type Dictionary } from "@/i18n/dictionaries";
 import { detectInputFormat, formatBytes } from "../image-converter/image-engine";
 import {
     calcHeightFromWidth,
@@ -18,6 +20,9 @@ const OUTPUT_FORMATS: { id: ResizeOutputFormat; label: string }[] = [
 ];
 
 export function ImageResizerTool() {
+    const { t } = useApp();
+    const r = (t as Partial<Dictionary>).resizerWorkspace ?? DICTIONARIES.vi.resizerWorkspace;
+
     const [files, setFiles] = useState<File[]>([]);
     const [selectedIndex, setSelectedIndex] = useState<number>(0);
 
@@ -144,35 +149,44 @@ export function ImageResizerTool() {
         results.forEach((item, idx) => {
             window.setTimeout(() => downloadItem(item), idx * 140);
         });
-        setNotice(`Đã tải ${results.length} ảnh`);
+        setNotice(r.downloadedBatchNotice.replace("{count}", String(results.length)));
         window.setTimeout(() => setNotice(""), 2200);
     }
 
     const activeItem = results[selectedIndex] ?? null;
+    const formatLabel = outputFormat === "jpeg" ? "JPG" : outputFormat.toUpperCase();
 
     return (
         <div>
-            <div className="rp-eyebrow">Resize · Tỉ lệ khung hình · Hàng loạt</div>
-            <h1 className="rp-display">Thay đổi kích thước ảnh.</h1>
-            <p className="rp-lead">
-                Nhập chiều rộng hoặc chiều cao tùy chỉnh, chọn cặp tỉ lệ gợi ý và giữ tỉ lệ mặc định an toàn ngay trên trình duyệt.
-            </p>
+            <div className="rp-eyebrow">{r.eyebrow}</div>
+            <h1 className="rp-display">{r.title}</h1>
+            <p className="rp-lead">{r.lead}</p>
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="rp-label !mb-0">Ảnh đầu vào</span>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="rp-label !mb-0">{r.inputLabel}</span>
                             {files.length > 0 && (
-                                <p className="mt-2 text-xs text-[#52545a]">
-                                    Định dạng gốc:{" "}
-                                    <strong className="font-medium text-[#0e0e0f]">
+                                <p
+                                    style={{ color: "var(--color-pewter)" }}
+                                    className="text-xs"
+                                >
+                                    {r.originalFormatLabel}{" "}
+                                    <strong
+                                        style={{ color: "var(--color-ink-black)" }}
+                                        className="font-medium"
+                                    >
                                         {Array.from(new Set(files.map(detectInputFormat))).join(", ")}
                                     </strong>
                                     {originalDims && (
                                         <>
-                                            {" · "}Kích thước gốc:{" "}
-                                            <strong className="font-medium text-[#0e0e0f]">
+                                            {" · "}
+                                            {r.originalDimsLabel}{" "}
+                                            <strong
+                                                style={{ color: "var(--color-ink-black)" }}
+                                                className="font-medium"
+                                            >
                                                 {originalDims.width} × {originalDims.height}px
                                             </strong>
                                         </>
@@ -192,17 +206,20 @@ export function ImageResizerTool() {
                         >
                             <span className="rp-dropzone-name">
                                 {files.length === 0
-                                    ? "Kéo thả một hoặc nhiều ảnh vào đây"
+                                    ? r.dropPrompt
                                     : files.length === 1
-                                        ? files[0].name
-                                        : `Đã chọn ${files.length} ảnh`}
+                                        ? r.singleFile.replace("{name}", files[0].name)
+                                        : r.multiFiles.replace("{count}", String(files.length))}
                             </span>
                             <span className="rp-dropzone-hint">
                                 {files.length > 0
-                                    ? `Tổng gốc: ${formatBytes(
-                                        files.reduce((sum, f) => sum + f.size, 0)
-                                    )} · Bấm để chọn lại`
-                                    : "Hỗ trợ chọn nhiều tệp PNG, JPG, WEBP cùng lúc"}
+                                    ? r.selectedSub.replace(
+                                        "{size}",
+                                        formatBytes(
+                                            files.reduce((sum, f) => sum + f.size, 0)
+                                        )
+                                    )
+                                    : r.emptySub}
                             </span>
                             <input
                                 ref={fileInputRef}
@@ -215,33 +232,44 @@ export function ImageResizerTool() {
                         </label>
 
                         {files.length > 0 && (
-                            <p className="mt-2 text-xs text-[#52545a]">
-                                Định dạng đầu vào:{" "}
-                                <strong className="font-medium text-[#0e0e0f]">
+                            <p
+                                style={{ color: "var(--color-pewter)" }}
+                                className="mt-2 text-xs"
+                            >
+                                {r.inputFormatsLabel}{" "}
+                                <strong
+                                    style={{ color: "var(--color-ink-black)" }}
+                                    className="font-medium"
+                                >
                                     {Array.from(new Set(files.map(detectInputFormat))).join(", ")}
                                 </strong>
                             </p>
                         )}
                     </div>
 
-                    {/* Nhập chiều rộng & chiều cao + checkbox giữ tỉ lệ */}
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <span className="rp-label !mb-0">Kích thước mong muốn (px)</span>
+                            <span className="rp-label !mb-0">{r.desiredDimsLabel}</span>
                             {files.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={resetToOriginalSize}
-                                    className="text-xs font-medium text-[#76716f] underline cursor-pointer bg-transparent border-0"
+                                    style={{ color: "var(--color-warm-gray)" }}
+                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
                                 >
-                                    Kích thước gốc
+                                    {r.resetOriginalBtn}
                                 </button>
                             )}
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="rp-label text-xs text-[#52545a]">Chiều rộng</label>
+                                <label
+                                    style={{ color: "var(--color-pewter)" }}
+                                    className="rp-label text-xs"
+                                >
+                                    {r.widthLabel}
+                                </label>
                                 <input
                                     type="number"
                                     min={1}
@@ -251,7 +279,12 @@ export function ImageResizerTool() {
                                 />
                             </div>
                             <div>
-                                <label className="rp-label text-xs text-[#52545a]">Chiều cao</label>
+                                <label
+                                    style={{ color: "var(--color-pewter)" }}
+                                    className="rp-label text-xs"
+                                >
+                                    {r.heightLabel}
+                                </label>
                                 <input
                                     type="number"
                                     min={1}
@@ -262,21 +295,23 @@ export function ImageResizerTool() {
                             </div>
                         </div>
 
-                        <label className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-[#312e2e] cursor-pointer select-none">
+                        <label
+                            style={{ color: "var(--color-charcoal)" }}
+                            className="mt-3 inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none"
+                        >
                             <input
                                 type="checkbox"
                                 checked={lockRatio}
                                 onChange={handleToggleLock}
                                 className="h-4 w-4 rounded cursor-pointer"
-                                style={{ accentColor: "#ff764c" }}
+                                style={{ accentColor: "var(--color-ember-orange)" }}
                             />
-                            <span>Giữ tỉ lệ khung hình</span>
+                            <span>{r.lockRatioLabel}</span>
                         </label>
                     </div>
 
-                    {/* Định dạng xuất */}
                     <div>
-                        <span className="rp-label">Định dạng xuất</span>
+                        <span className="rp-label">{r.outputFormatLabel}</span>
                         <div className="rp-chips">
                             {OUTPUT_FORMATS.map((f) => (
                                 <button
@@ -294,8 +329,11 @@ export function ImageResizerTool() {
                     {outputFormat !== "png" && (
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <span className="rp-label !mb-0">Chất lượng nén</span>
-                                <span className="text-xs font-medium text-[#52545a]">
+                                <span className="rp-label !mb-0">{r.qualityLabel}</span>
+                                <span
+                                    style={{ color: "var(--color-pewter)" }}
+                                    className="text-xs font-medium"
+                                >
                                     {Math.round(quality * 100)}%
                                 </span>
                             </div>
@@ -307,57 +345,83 @@ export function ImageResizerTool() {
                                 value={Math.round(quality * 100)}
                                 onChange={(e) => setQuality(Number(e.target.value) / 100)}
                                 className="w-full cursor-pointer"
-                                style={{ accentColor: "#ff764c" }}
+                                style={{ accentColor: "var(--color-ember-orange)" }}
                             />
                         </div>
                     )}
 
                     {results.length > 1 && (
                         <div>
-                            <span className="rp-label">Danh sách ảnh ({results.length})</span>
+                            <span className="rp-label">
+                                {r.listLabel.replace("{count}", String(results.length))}
+                            </span>
                             <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                                {results.map((item, idx) => (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => setSelectedIndex(idx)}
-                                        className={`w-full flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-left text-xs transition cursor-pointer ${idx === selectedIndex
-                                            ? "border-[#0e0e0f] bg-[#faf6f1] font-medium"
-                                            : "border-[#dfddd8] bg-white hover:bg-[#faf6f1]"
-                                            }`}
-                                    >
-                                        <span className="truncate text-[#0e0e0f]">
-                                            {item.outputName}{" "}
-                                            <span className="text-[#76716f]">({item.inputFormat})</span>
-                                        </span>
-                                        <span className="shrink-0 text-[#52545a]">
-                                            {item.width}×{item.height}px
-                                        </span>
-                                    </button>
-                                ))}
+                                {results.map((item, idx) => {
+                                    const isSelected = idx === selectedIndex;
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => setSelectedIndex(idx)}
+                                            style={{
+                                                borderColor: isSelected
+                                                    ? "var(--color-ink-black)"
+                                                    : "var(--color-sand)",
+                                                backgroundColor: isSelected
+                                                    ? "var(--color-warm-canvas)"
+                                                    : "var(--color-pure-white)",
+                                            }}
+                                            className={`w-full flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-left text-xs transition cursor-pointer ${isSelected ? "font-medium" : ""
+                                                }`}
+                                        >
+                                            <span
+                                                style={{ color: "var(--color-ink-black)" }}
+                                                className="truncate"
+                                            >
+                                                {item.outputName}{" "}
+                                                <span style={{ color: "var(--color-warm-gray)" }}>
+                                                    ({item.inputFormat})
+                                                </span>
+                                            </span>
+                                            <span
+                                                style={{ color: "var(--color-pewter)" }}
+                                                className="shrink-0"
+                                            >
+                                                {item.width}×{item.height}px
+                                            </span>
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
                     )}
                 </div>
 
                 <div className="rp-card-coral">
-                    <div className="space-y-1 text-xs font-medium text-[#1a1919]">
+                    <div
+                        style={{ color: "var(--color-ink-black)" }}
+                        className="space-y-1 text-xs font-medium"
+                    >
                         <div className="flex items-center justify-between gap-2">
                             <span>
                                 {activeItem
-                                    ? `${activeItem.inputFormat} → ${outputFormat === "jpeg" ? "JPG" : outputFormat.toUpperCase()}`
-                                    : "Xem trước"}
+                                    ? `${activeItem.inputFormat} → ${formatLabel}`
+                                    : r.previewTitle}
                             </span>
-                            <span className="text-[#52545a]">
-                                {activeItem ? `${activeItem.width} × ${activeItem.height}px` : "—"}
+                            <span style={{ color: "var(--color-pewter)" }}>
+                                {activeItem
+                                    ? `${activeItem.width} × ${activeItem.height}px`
+                                    : r.noImageDash}
                             </span>
                         </div>
-                        <div className="text-[#52545a]">
+                        <div style={{ color: "var(--color-pewter)" }}>
                             {activeItem
-                                ? `Gốc: ${activeItem.originalWidth}×${activeItem.originalHeight}px · ${formatBytes(
-                                    activeItem.originalSize
-                                )} → ${formatBytes(activeItem.resizedSize)}`
-                                : "Chưa có ảnh"}
+                                ? r.sizeLine
+                                    .replace("{origW}", String(activeItem.originalWidth))
+                                    .replace("{origH}", String(activeItem.originalHeight))
+                                    .replace("{from}", formatBytes(activeItem.originalSize))
+                                    .replace("{to}", formatBytes(activeItem.resizedSize))
+                                : r.noImageSize}
                         </div>
                     </div>
 
@@ -365,8 +429,11 @@ export function ImageResizerTool() {
                         {activeItem ? (
                             <img src={activeItem.dataUrl} alt={activeItem.outputName} />
                         ) : (
-                            <span className="text-xs text-[#76716f]">
-                                Chọn ảnh bên trái để xem trước
+                            <span
+                                style={{ color: "var(--color-warm-gray)" }}
+                                className="text-xs"
+                            >
+                                {r.emptyPreview}
                             </span>
                         )}
                     </div>
@@ -379,14 +446,14 @@ export function ImageResizerTool() {
                                 disabled={!activeItem}
                                 className="rp-btn-outline"
                             >
-                                Tải ảnh này
+                                {r.downloadCurrent}
                             </button>
                             <button
                                 type="button"
                                 onClick={downloadAll}
                                 className="rp-btn-primary"
                             >
-                                Tải tất cả ({results.length})
+                                {r.downloadAll.replace("{count}", String(results.length))}
                             </button>
                         </div>
                     ) : (
@@ -397,33 +464,36 @@ export function ImageResizerTool() {
                             className="rp-btn-primary w-full"
                         >
                             {activeItem
-                                ? `Tải ${outputFormat === "jpeg" ? "JPG" : outputFormat.toUpperCase()}`
-                                : "Tải ảnh"}
+                                ? r.downloadFormat.replace("{format}", formatLabel)
+                                : r.downloadGeneric}
                         </button>
                     )}
 
                     {notice && (
-                        <p className="mt-3 text-center text-xs font-medium text-[#0e0e0f]">
+                        <p
+                            style={{ color: "var(--color-ink-black)" }}
+                            className="mt-3 text-center text-xs font-medium"
+                        >
                             {notice}
                         </p>
                     )}
                 </div>
             </div>
 
-            <aside className="rp-note-card" aria-label="Gợi ý kích thước theo tỉ lệ phổ biến">
-                <h2 className="rp-note-title">Gợi ý kích thước theo tỉ lệ phổ biến (rộng × cao)</h2>
+            <aside className="rp-note-card" aria-label={r.noteAriaLabel}>
+                <h2 className="rp-note-title">{r.noteTitle}</h2>
                 <ul className="rp-note-list">
                     <li>
-                        <strong>Vuông (1:1):</strong> 500 × 500px; 800 × 800px; 1080 × 1080px; 2048 × 2048px.
+                        <strong>{r.ratio11Lead}</strong> {r.ratio11Body}
                     </li>
                     <li>
-                        <strong>Ngang phổ thông (4:3) [rộng × cao]:</strong> 800 × 600px; 1024 × 768px; 1200 × 900px; 1600 × 1200px.
+                        <strong>{r.ratio43Lead}</strong> {r.ratio43Body}
                     </li>
                     <li>
-                        <strong>Màn hình / Ảnh bìa ngang (16:9) [rộng × cao]:</strong> 1280 × 720px; 1600 × 900px; 1920 × 1080px.
+                        <strong>{r.ratio169Lead}</strong> {r.ratio169Body}
                     </li>
                     <li>
-                        <strong>Ảnh dọc (3:4) [rộng × cao]:</strong> 750 × 1000px; 900 × 1200px; 1080 × 1440px.
+                        <strong>{r.ratio34Lead}</strong> {r.ratio34Body}
                     </li>
                 </ul>
             </aside>

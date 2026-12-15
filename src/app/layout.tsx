@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { AppProviders } from "@/context/AppProviders";
+import { TopNav } from "@/components/layout/TopNav";
+import { Footer } from "@/components/layout/Footer";
 import "./globals.css";
 
 const inter = Inter({
@@ -21,8 +24,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={inter.variable}>
-      <body>{children}</body>
+    <html lang="vi" className={inter.variable} suppressHydrationWarning>
+      <body>
+        <AppProviders>
+          <div className="rp-page">
+            <TopNav />
+            {children}
+            <Footer />
+          </div>
+        </AppProviders>
+      </body>
     </html>
   );
 }

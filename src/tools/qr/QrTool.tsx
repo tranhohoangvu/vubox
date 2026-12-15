@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useApp } from "@/context/AppProviders";
 import {
     generateQrOutputs,
     normalizeAndValidateUrl,
@@ -8,19 +9,22 @@ import {
     WifiEncryption,
 } from "./qr-engine";
 
-const CODE_COLORS = [
-    { name: "Đen", value: "#0e0e0f" },
-    { name: "San hô", value: "#e25d33" },
-];
-
-const BG_COLORS = [
-    { name: "Trắng", value: "#ffffff" },
-    { name: "Kem", value: "#faf6f1" },
-];
-
 const SIZES = [512, 1024, 2048];
 
 export function QrTool() {
+    const { t } = useApp();
+    const q = t.qrWorkspace;
+
+    const codeColors = [
+        { name: q.colorBlack, value: "#0e0e0f" },
+        { name: q.colorCoral, value: "#e25d33" },
+    ];
+
+    const bgColors = [
+        { name: q.colorWhite, value: "#ffffff" },
+        { name: q.colorCream, value: "#faf6f1" },
+    ];
+
     const [mode, setMode] = useState<QrMode>("url");
     const [input, setInput] = useState("");
     const [ssid, setSsid] = useState("");
@@ -92,7 +96,7 @@ export function QrTool() {
             a.click();
             URL.revokeObjectURL(url);
         }
-        flashNotice(`Đã tải ${format.toUpperCase()}`);
+        flashNotice(q.downloadedNotice.replace("{format}", format.toUpperCase()));
     }
 
     async function copyImage() {
@@ -103,45 +107,43 @@ export function QrTool() {
             await navigator.clipboard.write([
                 new ClipboardItem({ [blob.type]: blob }),
             ]);
-            flashNotice("Đã copy ảnh QR vào clipboard");
+            flashNotice(q.copiedNotice);
         } catch {
-            flashNotice("Trình duyệt chưa hỗ trợ copy ảnh trực tiếp");
+            flashNotice(q.copyUnsupportedNotice);
         }
     }
 
     return (
         <div>
-            <div className="rp-eyebrow">Mã QR tĩnh · URL · Văn bản · Wi-Fi</div>
-            <h1 className="rp-display">Tạo mã QR linh hoạt.</h1>
-            <p className="rp-lead">
-                Tạo mã QR tĩnh vĩnh viễn cho đường dẫn, văn bản hoặc kết nối Wi-Fi. Tùy chỉnh màu, kích thước xuất và copy nhanh.
-            </p>
+            <div className="rp-eyebrow">{q.eyebrow}</div>
+            <h1 className="rp-display">{q.title}</h1>
+            <p className="rp-lead">{q.lead}</p>
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
-                        <span className="rp-label">Loại mã QR</span>
+                        <span className="rp-label">{q.typeLabel}</span>
                         <div className="rp-seg">
                             <button
                                 type="button"
                                 onClick={() => setMode("url")}
                                 className={`rp-seg-btn ${mode === "url" ? "is-active" : ""}`}
                             >
-                                Link (URL)
+                                {q.modeUrl}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setMode("text")}
                                 className={`rp-seg-btn ${mode === "text" ? "is-active" : ""}`}
                             >
-                                Văn bản
+                                {q.modeText}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setMode("wifi")}
                                 className={`rp-seg-btn ${mode === "wifi" ? "is-active" : ""}`}
                             >
-                                Wi-Fi
+                                {q.modeWifi}
                             </button>
                         </div>
                     </div>
@@ -149,19 +151,19 @@ export function QrTool() {
                     {mode === "wifi" ? (
                         <div className="rp-stack">
                             <div>
-                                <label className="rp-label">Tên mạng Wi-Fi (SSID)</label>
+                                <label className="rp-label">{q.ssidLabel}</label>
                                 <input
                                     type="text"
                                     value={ssid}
                                     onChange={(e) => setSsid(e.target.value)}
-                                    placeholder="Ví dụ: VuBox_5G"
+                                    placeholder={q.ssidPlaceholder}
                                     className="rp-input"
                                 />
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="rp-label">Bảo mật</label>
+                                    <label className="rp-label">{q.securityLabel}</label>
                                     <select
                                         value={encryption}
                                         onChange={(e) =>
@@ -169,20 +171,20 @@ export function QrTool() {
                                         }
                                         className="rp-input"
                                     >
-                                        <option value="WPA">WPA / WPA2</option>
-                                        <option value="WEP">WEP</option>
-                                        <option value="nopass">Không mật khẩu</option>
+                                        <option value="WPA">{q.secWpa}</option>
+                                        <option value="WEP">{q.secWep}</option>
+                                        <option value="nopass">{q.secNone}</option>
                                     </select>
                                 </div>
 
                                 {encryption !== "nopass" && (
                                     <div>
-                                        <label className="rp-label">Mật khẩu Wi-Fi</label>
+                                        <label className="rp-label">{q.passwordLabel}</label>
                                         <input
                                             type="text"
                                             value={wifiPassword}
                                             onChange={(e) => setWifiPassword(e.target.value)}
-                                            placeholder="Nhập mật khẩu..."
+                                            placeholder={q.passwordPlaceholder}
                                             className="rp-input"
                                         />
                                     </div>
@@ -193,15 +195,16 @@ export function QrTool() {
                         <div>
                             <div className="flex items-center justify-between mb-2">
                                 <label className="rp-label !mb-0">
-                                    {mode === "url" ? "Đường dẫn" : "Nội dung văn bản"}
+                                    {mode === "url" ? q.urlFieldLabel : q.textFieldLabel}
                                 </label>
                                 {input && (
                                     <button
                                         type="button"
                                         onClick={() => setInput("")}
-                                        className="text-xs font-medium text-[#76716f] underline cursor-pointer bg-transparent border-0"
+                                        style={{ color: "var(--color-warm-gray)" }}
+                                        className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
                                     >
-                                        Xóa
+                                        {q.clearBtn}
                                     </button>
                                 )}
                             </div>
@@ -210,15 +213,16 @@ export function QrTool() {
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 placeholder={
-                                    mode === "url"
-                                        ? "Ví dụ: https://example.com"
-                                        : "Nhập nội dung bất kỳ..."
+                                    mode === "url" ? q.urlPlaceholder : q.textPlaceholder
                                 }
                                 className="rp-input"
                             />
                             {mode === "url" && input.trim().length > 0 && !urlCheck.valid && (
-                                <p className="mt-2 text-xs text-[#e25d33]">
-                                    Vui lòng nhập đường dẫn hợp lệ (ví dụ: example.com hoặc https://example.com).
+                                <p
+                                    style={{ color: "var(--color-burnt-rust)" }}
+                                    className="mt-2 text-xs"
+                                >
+                                    {q.invalidUrl}
                                 </p>
                             )}
                         </div>
@@ -227,24 +231,31 @@ export function QrTool() {
                     {/* Màu sắc: phân cấp rõ mục cha và hai mục con */}
                     <div className="rp-stack !gap-3">
                         <div className="flex items-center justify-between">
-                            <span className="rp-label !mb-0">Màu sắc</span>
+                            <span className="rp-label !mb-0">{q.colorsLabel}</span>
                             <button
                                 type="button"
                                 onClick={resetColors}
                                 disabled={isDefaultColors}
-                                className="text-xs font-medium text-[#52545a] underline cursor-pointer bg-transparent border-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:no-underline"
+                                style={{ color: "var(--color-pewter)" }}
+                                className="text-xs font-medium underline cursor-pointer bg-transparent border-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:no-underline"
                             >
-                                Mặc định đen trắng
+                                {q.resetColors}
                             </button>
                         </div>
 
-                        <div className="pl-3.5 border-l border-[#dfddd8] space-y-3.5">
+                        <div
+                            style={{ borderColor: "var(--color-sand)" }}
+                            className="pl-3.5 border-l space-y-3.5"
+                        >
                             <div>
-                                <span className="rp-label text-xs text-[#52545a]">
-                                    · Màu mã
+                                <span
+                                    style={{ color: "var(--color-pewter)" }}
+                                    className="rp-label text-xs"
+                                >
+                                    {q.fgLabel}
                                 </span>
                                 <div className="rp-chips items-center">
-                                    {CODE_COLORS.map((c) => {
+                                    {codeColors.map((c) => {
                                         const active =
                                             fgColor.toLowerCase() === c.value.toLowerCase();
                                         return (
@@ -268,7 +279,7 @@ export function QrTool() {
                                             className="rp-chip-dot"
                                             style={{ backgroundColor: fgColor }}
                                         />
-                                        <span>Tùy chọn</span>
+                                        <span>{q.customColor}</span>
                                         <input
                                             type="color"
                                             value={fgColor}
@@ -280,11 +291,14 @@ export function QrTool() {
                             </div>
 
                             <div>
-                                <span className="rp-label text-xs text-[#52545a]">
-                                    · Màu nền
+                                <span
+                                    style={{ color: "var(--color-pewter)" }}
+                                    className="rp-label text-xs"
+                                >
+                                    {q.bgLabel}
                                 </span>
                                 <div className="rp-chips items-center">
-                                    {BG_COLORS.map((b) => {
+                                    {bgColors.map((b) => {
                                         const active =
                                             bgColor.toLowerCase() === b.value.toLowerCase();
                                         return (
@@ -308,7 +322,7 @@ export function QrTool() {
                                             className="rp-chip-dot"
                                             style={{ backgroundColor: bgColor }}
                                         />
-                                        <span>Tùy chọn</span>
+                                        <span>{q.customColor}</span>
                                         <input
                                             type="color"
                                             value={bgColor}
@@ -322,7 +336,7 @@ export function QrTool() {
                     </div>
 
                     <div>
-                        <span className="rp-label">Độ phân giải PNG</span>
+                        <span className="rp-label">{q.sizeLabel}</span>
                         <div className="rp-chips">
                             {SIZES.map((s) => (
                                 <button
@@ -339,21 +353,27 @@ export function QrTool() {
                 </div>
 
                 <div className="rp-card-coral">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#1a1919]">
-                        <span>Xem trước trực tiếp</span>
+                    <div
+                        style={{ color: "var(--color-ink-black)" }}
+                        className="flex items-center justify-between text-xs font-medium"
+                    >
+                        <span>{q.previewTitle}</span>
                         <span>{size} × {size}px</span>
                     </div>
 
                     <div className="rp-preview-frame">
                         {qrData?.pngDataUrl ? (
-                            <img src={qrData.pngDataUrl} alt="Mã QR" />
+                            <img src={qrData.pngDataUrl} alt={q.previewAlt} />
                         ) : (
-                            <span className="text-xs text-[#76716f]">
+                            <span
+                                style={{ color: "var(--color-warm-gray)" }}
+                                className="text-xs"
+                            >
                                 {mode === "wifi"
-                                    ? "Nhập tên Wi-Fi để tạo mã QR"
+                                    ? q.emptyWifi
                                     : mode === "url"
-                                        ? "Nhập đường dẫn hợp lệ để tạo mã QR"
-                                        : "Nhập nội dung để tạo QR"}
+                                        ? q.emptyUrl
+                                        : q.emptyText}
                             </span>
                         )}
                     </div>
@@ -366,7 +386,7 @@ export function QrTool() {
                                 disabled={!qrData}
                                 className="rp-btn-primary"
                             >
-                                Tải PNG
+                                {q.downloadPng}
                             </button>
                             <button
                                 type="button"
@@ -374,7 +394,7 @@ export function QrTool() {
                                 disabled={!qrData}
                                 className="rp-btn-outline"
                             >
-                                Tải SVG
+                                {q.downloadSvg}
                             </button>
                         </div>
 
@@ -384,12 +404,15 @@ export function QrTool() {
                             disabled={!qrData}
                             className="rp-btn-outline w-full"
                         >
-                            Copy ảnh QR
+                            {q.copyImage}
                         </button>
                     </div>
 
                     {notice && (
-                        <p className="mt-3 text-center text-xs font-medium text-[#0e0e0f]">
+                        <p
+                            style={{ color: "var(--color-ink-black)" }}
+                            className="mt-3 text-center text-xs font-medium"
+                        >
                             {notice}
                         </p>
                     )}

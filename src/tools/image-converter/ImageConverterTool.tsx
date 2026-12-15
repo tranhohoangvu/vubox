@@ -1,6 +1,8 @@
 "use client";
 
 import { ChangeEvent, DragEvent, useEffect, useRef, useState } from "react";
+import { useApp } from "@/context/AppProviders";
+import { DICTIONARIES, type Dictionary } from "@/i18n/dictionaries";
 import {
     ConvertedImageItem,
     convertSingleImage,
@@ -16,6 +18,9 @@ const FORMATS: { id: ImageFormat; label: string }[] = [
 ];
 
 export function ImageConverterTool() {
+    const { t } = useApp();
+    const c = (t as Partial<Dictionary>).converterWorkspace ?? DICTIONARIES.vi.converterWorkspace;
+
     const [files, setFiles] = useState<File[]>([]);
     const [targetFormat, setTargetFormat] = useState<ImageFormat>("webp");
     const [quality, setQuality] = useState<number>(0.85);
@@ -87,7 +92,7 @@ export function ImageConverterTool() {
         results.forEach((item, idx) => {
             window.setTimeout(() => downloadItem(item), idx * 140);
         });
-        setNotice(`Đã tải ${results.length} ảnh`);
+        setNotice(c.downloadedBatchNotice.replace("{count}", String(results.length)));
         window.setTimeout(() => setNotice(""), 2200);
     }
 
@@ -102,26 +107,27 @@ export function ImageConverterTool() {
             )
             : null;
 
+    const formatLabel = targetFormat === "jpeg" ? "JPG" : targetFormat.toUpperCase();
+
     return (
         <div>
-            <div className="rp-eyebrow">PNG · JPG · WEBP · Hàng loạt</div>
-            <h1 className="rp-display">Đổi đuôi & nén ảnh.</h1>
-            <p className="rp-lead">
-                Chọn một hoặc nhiều ảnh cùng lúc, đổi định dạng, chỉnh chất lượng nén và tải về ngay trên trình duyệt.
-            </p>
+            <div className="rp-eyebrow">{c.eyebrow}</div>
+            <h1 className="rp-display">{c.title}</h1>
+            <p className="rp-lead">{c.lead}</p>
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <span className="rp-label !mb-0">Ảnh đầu vào</span>
+                            <span className="rp-label !mb-0">{c.inputLabel}</span>
                             {files.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={clearFiles}
-                                    className="text-xs font-medium text-[#76716f] underline cursor-pointer bg-transparent border-0"
+                                    style={{ color: "var(--color-warm-gray)" }}
+                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
                                 >
-                                    Xóa
+                                    {c.clearBtn}
                                 </button>
                             )}
                         </div>
@@ -137,17 +143,20 @@ export function ImageConverterTool() {
                         >
                             <span className="rp-dropzone-name">
                                 {files.length === 0
-                                    ? "Kéo thả một hoặc nhiều ảnh vào đây"
+                                    ? c.dropPrompt
                                     : files.length === 1
-                                        ? files[0].name
-                                        : `Đã chọn ${files.length} ảnh`}
+                                        ? c.singleFile.replace("{name}", files[0].name)
+                                        : c.multiFiles.replace("{count}", String(files.length))}
                             </span>
                             <span className="rp-dropzone-hint">
                                 {files.length > 0
-                                    ? `Tổng gốc: ${formatBytes(
-                                        files.reduce((sum, f) => sum + f.size, 0)
-                                    )} · Bấm để chọn lại`
-                                    : "Hỗ trợ chọn nhiều tệp PNG, JPG, WEBP cùng lúc"}
+                                    ? c.selectedSub.replace(
+                                        "{size}",
+                                        formatBytes(
+                                            files.reduce((sum, f) => sum + f.size, 0)
+                                        )
+                                    )
+                                    : c.emptySub}
                             </span>
                             <input
                                 ref={fileInputRef}
@@ -160,18 +169,23 @@ export function ImageConverterTool() {
                         </label>
 
                         {files.length > 0 && (
-                            <p className="mt-2 text-xs text-[#52545a]">
-                                Định dạng đầu vào:{" "}
-                                <strong className="font-medium text-[#0e0e0f]">
+                            <p
+                                style={{ color: "var(--color-pewter)" }}
+                                className="mt-2 text-xs"
+                            >
+                                {c.inputFormatsLabel}{" "}
+                                <strong
+                                    style={{ color: "var(--color-ink-black)" }}
+                                    className="font-medium"
+                                >
                                     {Array.from(new Set(files.map(detectInputFormat))).join(", ")}
                                 </strong>
                             </p>
                         )}
                     </div>
 
-                    {/* Định dạng đích */}
                     <div>
-                        <span className="rp-label">Định dạng đầu ra</span>
+                        <span className="rp-label">{c.outputFormatLabel}</span>
                         <div className="rp-chips">
                             {FORMATS.map((f) => (
                                 <button
@@ -186,12 +200,14 @@ export function ImageConverterTool() {
                         </div>
                     </div>
 
-                    {/* Chất lượng nén */}
                     {targetFormat !== "png" && (
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <span className="rp-label !mb-0">Chất lượng nén</span>
-                                <span className="text-xs font-medium text-[#52545a]">
+                                <span className="rp-label !mb-0">{c.qualityLabel}</span>
+                                <span
+                                    style={{ color: "var(--color-pewter)" }}
+                                    className="text-xs font-medium"
+                                >
                                     {Math.round(quality * 100)}%
                                 </span>
                             </div>
@@ -203,67 +219,88 @@ export function ImageConverterTool() {
                                 value={Math.round(quality * 100)}
                                 onChange={(e) => setQuality(Number(e.target.value) / 100)}
                                 className="w-full cursor-pointer"
-                                style={{ accentColor: "#ff764c" }}
+                                style={{ accentColor: "var(--color-ember-orange)" }}
                             />
                         </div>
                     )}
 
-                    {/* Danh sách nếu chọn nhiều ảnh */}
                     {results.length > 1 && (
                         <div>
                             <span className="rp-label">
-                                Danh sách ảnh ({results.length})
+                                {c.listLabel.replace("{count}", String(results.length))}
                             </span>
                             <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                                {results.map((item, idx) => (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => setSelectedIndex(idx)}
-                                        className={`w-full flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-left text-xs transition cursor-pointer ${idx === selectedIndex
-                                            ? "border-[#0e0e0f] bg-[#faf6f1] font-medium"
-                                            : "border-[#dfddd8] bg-white hover:bg-[#faf6f1]"
-                                            }`}
-                                    >
-                                        <span className="truncate text-[#0e0e0f]">
-                                            {item.outputName}{" "}
-                                            <span className="text-[#76716f]">
-                                                ({item.inputFormat})
+                                {results.map((item, idx) => {
+                                    const isSelected = idx === selectedIndex;
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => setSelectedIndex(idx)}
+                                            style={{
+                                                borderColor: isSelected
+                                                    ? "var(--color-ink-black)"
+                                                    : "var(--color-sand)",
+                                                backgroundColor: isSelected
+                                                    ? "var(--color-warm-canvas)"
+                                                    : "var(--color-pure-white)",
+                                            }}
+                                            className={`w-full flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-left text-xs transition cursor-pointer ${isSelected ? "font-medium" : ""
+                                                }`}
+                                        >
+                                            <span
+                                                style={{ color: "var(--color-ink-black)" }}
+                                                className="truncate"
+                                            >
+                                                {item.outputName}{" "}
+                                                <span style={{ color: "var(--color-warm-gray)" }}>
+                                                    ({item.inputFormat})
+                                                </span>
                                             </span>
-                                        </span>
-                                        <span className="shrink-0 text-[#52545a]">
-                                            {formatBytes(item.originalSize)} →{" "}
-                                            {formatBytes(item.convertedSize)}
-                                        </span>
-                                    </button>
-                                ))}
+                                            <span
+                                                style={{ color: "var(--color-pewter)" }}
+                                                className="shrink-0"
+                                            >
+                                                {formatBytes(item.originalSize)} →{" "}
+                                                {formatBytes(item.convertedSize)}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
                     )}
                 </div>
 
-                {/* Khung preview & tải */}
                 <div className="rp-card-coral">
-                    <div className="space-y-1 text-xs font-medium text-[#1a1919]">
+                    <div
+                        style={{ color: "var(--color-ink-black)" }}
+                        className="space-y-1 text-xs font-medium"
+                    >
                         <div className="flex items-center justify-between gap-2">
                             <span>
                                 {activeItem
-                                    ? `${activeItem.inputFormat} → ${targetFormat === "jpeg" ? "JPG" : targetFormat.toUpperCase()}`
-                                    : "Xem trước"}
+                                    ? `${activeItem.inputFormat} → ${formatLabel}`
+                                    : c.previewTitle}
                             </span>
-                            <span className="text-[#52545a]">
-                                {activeItem ? `${activeItem.width} × ${activeItem.height}px` : "—"}
+                            <span style={{ color: "var(--color-pewter)" }}>
+                                {activeItem
+                                    ? `${activeItem.width} × ${activeItem.height}px`
+                                    : c.noImageDash}
                             </span>
                         </div>
-                        <div className="text-[#52545a]">
+                        <div style={{ color: "var(--color-pewter)" }}>
                             {activeItem
-                                ? `Dung lượng: ${formatBytes(activeItem.originalSize)} → ${formatBytes(
-                                    activeItem.convertedSize
-                                )}${diffPercent !== null
-                                    ? ` (${diffPercent > 0 ? `+${diffPercent}%` : `${diffPercent}%`})`
-                                    : ""
-                                }`
-                                : "Chưa có ảnh"}
+                                ? c.sizeLine
+                                    .replace("{from}", formatBytes(activeItem.originalSize))
+                                    .replace("{to}", formatBytes(activeItem.convertedSize))
+                                    .replace(
+                                        "{diff}",
+                                        diffPercent !== null
+                                            ? ` (${diffPercent > 0 ? `+${diffPercent}%` : `${diffPercent}%`})`
+                                            : ""
+                                    )
+                                : c.noImageSize}
                         </div>
                     </div>
 
@@ -271,8 +308,11 @@ export function ImageConverterTool() {
                         {activeItem ? (
                             <img src={activeItem.dataUrl} alt={activeItem.outputName} />
                         ) : (
-                            <span className="text-xs text-[#76716f]">
-                                Chọn ảnh bên trái để xem trước
+                            <span
+                                style={{ color: "var(--color-warm-gray)" }}
+                                className="text-xs"
+                            >
+                                {c.emptyPreview}
                             </span>
                         )}
                     </div>
@@ -285,14 +325,14 @@ export function ImageConverterTool() {
                                 disabled={!activeItem}
                                 className="rp-btn-outline"
                             >
-                                Tải ảnh này
+                                {c.downloadCurrent}
                             </button>
                             <button
                                 type="button"
                                 onClick={downloadAll}
                                 className="rp-btn-primary"
                             >
-                                Tải tất cả ({results.length})
+                                {c.downloadAll.replace("{count}", String(results.length))}
                             </button>
                         </div>
                     ) : (
@@ -303,36 +343,33 @@ export function ImageConverterTool() {
                             className="rp-btn-primary w-full"
                         >
                             {activeItem
-                                ? `Tải ${targetFormat === "jpeg" ? "JPG" : targetFormat.toUpperCase()}`
-                                : "Tải ảnh"}
+                                ? c.downloadFormat.replace("{format}", formatLabel)
+                                : c.downloadGeneric}
                         </button>
                     )}
 
                     {notice && (
-                        <p className="mt-3 text-center text-xs font-medium text-[#0e0e0f]">
+                        <p
+                            style={{ color: "var(--color-ink-black)" }}
+                            className="mt-3 text-center text-xs font-medium"
+                        >
                             {notice}
                         </p>
                     )}
                 </div>
             </div>
 
-            <aside className="rp-note-card" aria-label="Lưu ý về định dạng và nền ảnh">
-                <h2 className="rp-note-title">Lưu ý khi đổi định dạng & nền ảnh</h2>
+            <aside className="rp-note-card" aria-label={c.noteAriaLabel}>
+                <h2 className="rp-note-title">{c.noteTitle}</h2>
                 <ul className="rp-note-list">
                     <li>
-                        <strong>Có nền → đổi sang PNG hoặc WEBP:</strong> Giữ nguyên là có
-                        nền.
+                        <strong>{c.note1Lead}</strong> {c.note1Body}
                     </li>
                     <li>
-                        <strong>
-                            Không có nền (trong suốt) → đổi sang PNG hoặc WEBP:
-                        </strong>{" "}
-                        Giữ nguyên là không có nền.
+                        <strong>{c.note2Lead}</strong> {c.note2Body}
                     </li>
                     <li>
-                        <strong>Không có nền (trong suốt) → đổi sang JPG:</strong> JPG không
-                        hỗ trợ trong suốt nên sẽ tự lót nền (mặc định màu trắng) thành ảnh
-                        có nền.
+                        <strong>{c.note3Lead}</strong> {c.note3Body}
                     </li>
                 </ul>
             </aside>

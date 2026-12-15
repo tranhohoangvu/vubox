@@ -2,8 +2,8 @@
 
 import { ChangeEvent, DragEvent, useEffect, useState } from "react";
 import {
-    convertImageFile,
-    ConvertedImageResult,
+    ConvertedImageItem,
+    convertSingleImage,
     formatBytes,
     ImageFormat,
 } from "./image-engine";
@@ -14,61 +14,97 @@ const FORMATS: { id: ImageFormat; label: string }[] = [
     { id: "png", label: "PNG" },
 ];
 
+const WIDTH_OPTIONS: { label: string; value: number | null }[] = [
+    { label: "Giữ kích thước gốc", value: null },
+    { label: "Tối đa 1920px", value: 1920 },
+    { label: "Tối đa 1280px", value: 1280 },
+    { label: "Tối đa 800px", value: 800 },
+];
+
 export function ImageConverterTool() {
-    const [sourceFile, setSourceFile] = useState<File | null>(null);
+    const [files, setFiles] = useState<File[]>([]);
     const [targetFormat, setTargetFormat] = useState<ImageFormat>("webp");
     const [quality, setQuality] = useState<number>(0.85);
-    const [result, setResult] = useState<ConvertedImageResult | null>(null);
+    const [maxWidth, setMaxWidth] = useState<number | null>(null);
+    const [results, setResults] = useState<ConvertedImageItem[]>([]);
+    const [selectedIndex, setSelectedIndex] = useState<number>(0);
     const [isDragging, setIsDragging] = useState(false);
     const [notice, setNotice] = useState("");
 
     useEffect(() => {
-        if (!sourceFile) {
-            setResult(null);
+        if (files.length === 0) {
+            setResults([]);
             return;
         }
+
         let cancelled = false;
-        convertImageFile(sourceFile, targetFormat, quality).then((res) => {
-            if (!cancelled) setResult(res);
+        Promise.all(
+            files.map((f) => convertSingleImage(f, targetFormat, quality, maxWidth))
+        ).then((items) => {
+            if (!cancelled) {
+                setResults(items);
+                setSelectedIndex((prev) => (prev < items.length ? prev : 0));
+            }
         });
+
         return () => {
             cancelled = true;
         };
-    }, [sourceFile, targetFormat, quality]);
+    }, [files, targetFormat, quality, maxWidth]);
 
-    function handleFile(file: File | undefined) {
-        if (!file || !file.type.startsWith("image/")) return;
-        setSourceFile(file);
+    function addFiles(picked: FileList | null) {
+        if (!picked) return;
+        const valid = Array.from(picked).filter((f) => f.type.startsWith("image/"));
+        if (valid.length === 0) return;
+        setFiles(valid);
+        setSelectedIndex(0);
     }
 
     function onChange(e: ChangeEvent<HTMLInputElement>) {
-        handleFile(e.target.files?.[0]);
+        addFiles(e.target.files);
     }
 
     function onDrop(e: DragEvent<HTMLLabelElement>) {
         e.preventDefault();
         setIsDragging(false);
-        handleFile(e.dataTransfer.files?.[0]);
+        addFiles(e.dataTransfer.files);
     }
 
-    function download() {
-        if (!result) return;
-        const url = URL.createObjectURL(result.blob);
+    function downloadItem(item: ConvertedImageItem) {
+        const url = URL.createObjectURL(item.blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = result.fileName;
+        a.download = item.outputName;
         a.click();
         URL.revokeObjectURL(url);
-        setNotice(`Đã tải ${result.fileName}`);
-        window.setTimeout(() => setNotice(""), 2000);
     }
+
+    function downloadAll() {
+        if (results.length === 0) return;
+        results.forEach((item, idx) => {
+            window.setTimeout(() => downloadItem(item), idx * 140);
+        });
+        setNotice(`Đã tải ${results.length} ảnh`);
+        window.setTimeout(() => setNotice(""), 2200);
+    }
+
+    const activeItem = results[selectedIndex] ?? null;
+
+    const diffPercent =
+        activeItem && activeItem.originalSize > 0
+            ? Math.round(
+                ((activeItem.convertedSize - activeItem.originalSize) /
+                    activeItem.originalSize) *
+                100
+            )
+            : null;
 
     return (
         <div>
-            <div className="rp-eyebrow">PNG · JPG · WEBP · Client-side</div>
-            <h1 className="rp-display">Kéo ảnh vào. Đổi đuôi ngay.</h1>
+            <div className="rp-eyebrow">PNG · JPG · WEBP · Hàng loạt</div>
+            <h1 className="rp-display">Đổi đuôi & nén ảnh.</h1>
             <p className="rp-lead">
-                Chuyển đổi định dạng ảnh ngay trên trình duyệt của bạn, không tải ảnh lên máy chủ.
+                Chọn một hoặc nhiều ảnh cùng lúc, đổi định dạng, thu nhỏ kích thước và tải về ngay trên trình duyệt.
             </p>
 
             <div className="rp-grid">
@@ -82,22 +118,30 @@ export function ImageConverterTool() {
                         onDrop={onDrop}
                         className={`rp-dropzone ${isDragging ? "is-dragging" : ""}`}
                     >
-                        <span className="rp-dropzone-name" title={sourceFile?.name}>
-                            {sourceFile ? sourceFile.name : "Kéo thả ảnh hoặc bấm để chọn"}
+                        <span className="rp-dropzone-name">
+                            {files.length === 0
+                                ? "Kéo thả một hoặc nhiều ảnh vào đây"
+                                : files.length === 1
+                                    ? files[0].name
+                                    : `Đã chọn ${files.length} ảnh`}
                         </span>
                         <span className="rp-dropzone-hint">
-                            {sourceFile
-                                ? `Gốc: ${formatBytes(sourceFile.size)}`
-                                : "PNG · JPG · WEBP"}
+                            {files.length > 0
+                                ? `Tổng gốc: ${formatBytes(
+                                    files.reduce((sum, f) => sum + f.size, 0)
+                                )} · Bấm để chọn lại`
+                                : "Hỗ trợ chọn nhiều tệp PNG, JPG, WEBP cùng lúc"}
                         </span>
                         <input
                             type="file"
                             accept="image/*"
+                            multiple
                             onChange={onChange}
                             className="hidden"
                         />
                     </label>
 
+                    {/* Định dạng đích */}
                     <div>
                         <span className="rp-label">Định dạng đầu ra</span>
                         <div className="rp-chips">
@@ -114,6 +158,24 @@ export function ImageConverterTool() {
                         </div>
                     </div>
 
+                    {/* Resize chiều ngang */}
+                    <div>
+                        <span className="rp-label">Kích thước ảnh</span>
+                        <div className="rp-chips">
+                            {WIDTH_OPTIONS.map((opt) => (
+                                <button
+                                    key={opt.label}
+                                    type="button"
+                                    onClick={() => setMaxWidth(opt.value)}
+                                    className={`rp-chip ${maxWidth === opt.value ? "is-active" : ""}`}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Chất lượng nén */}
                     {targetFormat !== "png" && (
                         <div>
                             <div className="flex items-center justify-between mb-2">
@@ -130,38 +192,102 @@ export function ImageConverterTool() {
                                 value={Math.round(quality * 100)}
                                 onChange={(e) => setQuality(Number(e.target.value) / 100)}
                                 className="w-full cursor-pointer"
-                                style={{ accentColor: "#ff3c00" }}
+                                style={{ accentColor: "#ff764c" }}
                             />
+                        </div>
+                    )}
+
+                    {/* Danh sách nếu chọn nhiều ảnh */}
+                    {results.length > 1 && (
+                        <div>
+                            <span className="rp-label">
+                                Danh sách ảnh ({results.length})
+                            </span>
+                            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                                {results.map((item, idx) => (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => setSelectedIndex(idx)}
+                                        className={`w-full flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-left text-xs transition cursor-pointer ${idx === selectedIndex
+                                                ? "border-[#0e0e0f] bg-[#faf6f1] font-medium"
+                                                : "border-[#dfddd8] bg-white hover:bg-[#faf6f1]"
+                                            }`}
+                                    >
+                                        <span className="truncate text-[#0e0e0f]">
+                                            {item.outputName}
+                                        </span>
+                                        <span className="shrink-0 text-[#52545a]">
+                                            {formatBytes(item.originalSize)} →{" "}
+                                            {formatBytes(item.convertedSize)}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     )}
                 </div>
 
+                {/* Khung preview & tải */}
                 <div className="rp-card-coral">
                     <div className="flex items-center justify-between text-xs font-medium text-[#1a1919]">
                         <span>
-                            {result ? `${result.width} × ${result.height}px` : "Xem trước"}
+                            {activeItem
+                                ? `${activeItem.width} × ${activeItem.height}px`
+                                : "Xem trước"}
                         </span>
-                        <span>{result ? formatBytes(result.convertedSize) : "—"}</span>
+                        <span>
+                            {activeItem
+                                ? `${formatBytes(activeItem.originalSize)} → ${formatBytes(
+                                    activeItem.convertedSize
+                                )}${diffPercent !== null
+                                    ? ` (${diffPercent > 0 ? `+${diffPercent}%` : `${diffPercent}%`})`
+                                    : ""
+                                }`
+                                : "—"}
+                        </span>
                     </div>
 
                     <div className="rp-preview-frame">
-                        {result ? (
-                            <img src={result.dataUrl} alt="Ảnh chuyển đổi" />
+                        {activeItem ? (
+                            <img src={activeItem.dataUrl} alt={activeItem.outputName} />
                         ) : (
-                            <span className="text-xs text-[#76716f]">Chọn ảnh để xem trước</span>
+                            <span className="text-xs text-[#76716f]">
+                                Chọn ảnh bên trái để xem trước
+                            </span>
                         )}
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={download}
-                        disabled={!result}
-                        className="rp-btn-primary w-full"
-                    >
-                        {result
-                            ? `Tải ${targetFormat === "jpeg" ? "JPG" : targetFormat.toUpperCase()}`
-                            : "Tải ảnh"}
-                    </button>
+                    {results.length > 1 ? (
+                        <div className="rp-btn-row">
+                            <button
+                                type="button"
+                                onClick={() => activeItem && downloadItem(activeItem)}
+                                disabled={!activeItem}
+                                className="rp-btn-outline"
+                            >
+                                Tải ảnh này
+                            </button>
+                            <button
+                                type="button"
+                                onClick={downloadAll}
+                                className="rp-btn-primary"
+                            >
+                                Tải tất cả ({results.length})
+                            </button>
+                        </div>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => activeItem && downloadItem(activeItem)}
+                            disabled={!activeItem}
+                            className="rp-btn-primary w-full"
+                        >
+                            {activeItem
+                                ? `Tải ${targetFormat === "jpeg" ? "JPG" : targetFormat.toUpperCase()}`
+                                : "Tải ảnh"}
+                        </button>
+                    )}
 
                     {notice && (
                         <p className="mt-3 text-center text-xs font-medium text-[#0e0e0f]">

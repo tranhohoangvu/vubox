@@ -1,10 +1,11 @@
 export type ImageFormat = "png" | "jpeg" | "webp";
 
-export interface ConvertedImageResult {
+export interface ConvertedImageItem {
+    id: string;
+    originalName: string;
+    outputName: string;
     dataUrl: string;
     blob: Blob;
-    fileName: string;
-    mimeType: string;
     originalSize: number;
     convertedSize: number;
     width: number;
@@ -23,9 +24,9 @@ const EXT_MAP: Record<ImageFormat, string> = {
     webp: "webp",
 };
 
-function getBaseFileName(fileName: string): string {
-    const lastDot = fileName.lastIndexOf(".");
-    return lastDot > 0 ? fileName.slice(0, lastDot) : fileName || "vubox-image";
+function getBaseName(fileName: string): string {
+    const idx = fileName.lastIndexOf(".");
+    return idx > 0 ? fileName.slice(0, idx) : fileName || "vubox-image";
 }
 
 export function formatBytes(bytes: number): string {
@@ -34,40 +35,50 @@ export function formatBytes(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export async function convertImageFile(
+export async function convertSingleImage(
     file: File,
     targetFormat: ImageFormat,
-    quality: number // 0.1 -> 1.0 (áp dụng cho jpeg / webp)
-): Promise<ConvertedImageResult> {
+    quality: number,
+    maxWidth: number | null // null = giữ nguyên kích thước gốc
+): Promise<ConvertedImageItem> {
     const objectUrl = URL.createObjectURL(file);
 
     try {
         const img = await new Promise<HTMLImageElement>((resolve, reject) => {
             const el = new Image();
             el.onload = () => resolve(el);
-            el.onerror = () => reject(new Error("Không đọc được file ảnh này."));
+            el.onerror = () => reject(new Error(`Không đọc được ảnh ${file.name}`));
             el.src = objectUrl;
         });
 
-        const width = img.naturalWidth || img.width;
-        const height = img.naturalHeight || img.height;
+        const srcWidth = img.naturalWidth || img.width;
+        const srcHeight = img.naturalHeight || img.height;
+
+        let outWidth = srcWidth;
+        let outHeight = srcHeight;
+
+        if (maxWidth && srcWidth > maxWidth) {
+            const ratio = maxWidth / srcWidth;
+            outWidth = maxWidth;
+            outHeight = Math.round(srcHeight * ratio);
+        }
 
         const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
+        canvas.width = outWidth;
+        canvas.height = outHeight;
 
         const ctx = canvas.getContext("2d");
-        if (!ctx) {
-            throw new Error("Trình duyệt không khởi tạo được Canvas.");
-        }
+        if (!ctx) throw new Error("Trình duyệt không hỗ trợ Canvas.");
 
-        // JPG không hỗ trợ nền trong suốt nên lót nền trắng để tránh bị đen nền
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+
         if (targetFormat === "jpeg") {
             ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, width, height);
+            ctx.fillRect(0, 0, outWidth, outHeight);
         }
 
-        ctx.drawImage(img, 0, 0, width, height);
+        ctx.drawImage(img, 0, 0, outWidth, outHeight);
 
         const mimeType = MIME_MAP[targetFormat];
         const qualityArg = targetFormat === "png" ? undefined : quality;
@@ -76,7 +87,7 @@ export async function convertImageFile(
             canvas.toBlob(
                 (b) => {
                     if (b) resolve(b);
-                    else reject(new Error("Không xuất được ảnh định dạng mới."));
+                    else reject(new Error("Không xuất được ảnh mới."));
                 },
                 mimeType,
                 qualityArg
@@ -84,17 +95,18 @@ export async function convertImageFile(
         });
 
         const dataUrl = canvas.toDataURL(mimeType, qualityArg);
-        const fileName = `${getBaseFileName(file.name)}-vubox.${EXT_MAP[targetFormat]}`;
+        const outputName = `${getBaseName(file.name)}.${EXT_MAP[targetFormat]}`;
 
         return {
+            id: `${file.name}-${file.size}-${file.lastModified}`,
+            originalName: file.name,
+            outputName,
             dataUrl,
             blob,
-            fileName,
-            mimeType,
             originalSize: file.size,
             convertedSize: blob.size,
-            width,
-            height,
+            width: outWidth,
+            height: outHeight,
         };
     } finally {
         URL.revokeObjectURL(objectUrl);

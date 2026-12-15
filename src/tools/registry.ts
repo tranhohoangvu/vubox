@@ -11,13 +11,13 @@ export const TOOLS: ToolItem[] = [
     {
         id: "qr",
         name: "Tạo mã QR",
-        shortDesc: "Link, văn bản · Xuất PNG / SVG",
+        shortDesc: "Link · Văn bản · Xuất PNG / SVG",
         status: "ready",
     },
     {
         id: "image-converter",
         name: "Đổi đuôi ảnh",
-        shortDesc: "PNG · JPG · WEBP trên trình duyệt",
+        shortDesc: "PNG · JPG · WEBP",
         status: "ready",
     },
 ];

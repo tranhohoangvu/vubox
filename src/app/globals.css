@@ -886,3 +886,68 @@ body {
   color: var(--color-charcoal);
   font-weight: 500;
 }
+
+.lp-how-section {
+  margin-top: 64px;
+}
+
+.lp-how-head {
+  margin-bottom: 20px;
+}
+
+.lp-section-title {
+  margin: 4px 0 0;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--color-ink-black);
+}
+
+.lp-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.lp-step-card {
+  background-color: var(--color-pure-white);
+  border: 1px solid var(--color-sand);
+  border-radius: 28px;
+  padding: 24px;
+}
+
+.lp-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-burnt-rust);
+  background-color: var(--color-warm-canvas);
+  border: 1px solid var(--color-sand);
+  margin-bottom: 14px;
+}
+
+.lp-step-title {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--color-ink-black);
+}
+
+.lp-step-copy {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-pewter);
+}
+
+@media (max-width: 920px) {
+  .lp-steps-grid {
+    grid-template-columns: 1fr;
+  }
+}

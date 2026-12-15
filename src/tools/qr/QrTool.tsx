@@ -17,7 +17,7 @@ const SIZES = [512, 1024, 2048];
 
 export function QrTool() {
     const [mode, setMode] = useState<QrMode>("url");
-    const [input, setInput] = useState("https://example.com");
+    const [input, setInput] = useState("");
     const [ssid, setSsid] = useState("");
     const [wifiPassword, setWifiPassword] = useState("");
     const [encryption, setEncryption] = useState<WifiEncryption>("WPA");
@@ -193,7 +193,9 @@ export function QrTool() {
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 placeholder={
-                                    mode === "url" ? "example.com" : "Nhập nội dung bất kỳ..."
+                                    mode === "url"
+                                        ? "Ví dụ: https://example.com"
+                                        : "Nhập nội dung bất kỳ..."
                                 }
                                 className="rp-input"
                             />

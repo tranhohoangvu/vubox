@@ -1,4 +1,4 @@
-export type ToolId = "qr" | "image-converter";
+export type ToolId = "qr" | "image-converter" | "image-resizer";
 
 export interface ToolItem {
     id: ToolId;
@@ -18,6 +18,12 @@ export const TOOLS: ToolItem[] = [
         id: "image-converter",
         name: "Đổi đuôi ảnh",
         shortDesc: "PNG · JPG · WEBP",
+        status: "ready",
+    },
+    {
+        id: "image-resizer",
+        name: "Resize ảnh",
+        shortDesc: "Rộng · Cao · Tỉ lệ khung hình",
         status: "ready",
     },
 ];

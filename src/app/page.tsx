@@ -7,6 +7,7 @@ import { LandingView } from "@/components/landing/LandingView";
 import { ToolId } from "@/tools/registry";
 import { QrTool } from "@/tools/qr/QrTool";
 import { ImageConverterTool } from "@/tools/image-converter/ImageConverterTool";
+import { ImageResizerTool } from "@/tools/image-resizer/ImageResizerTool";
 
 export default function HomePage() {
   const [view, setView] = useState<"landing" | "tools">("landing");
@@ -36,6 +37,7 @@ export default function HomePage() {
           <main className="rp-main">
             {activeTool === "qr" && <QrTool />}
             {activeTool === "image-converter" && <ImageConverterTool />}
+            {activeTool === "image-resizer" && <ImageResizerTool />}
           </main>
         </div>
       )}

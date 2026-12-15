@@ -1,9 +1,10 @@
 "use client";
 
-import { ChangeEvent, DragEvent, useEffect, useState } from "react";
+import { ChangeEvent, DragEvent, useEffect, useRef, useState } from "react";
 import {
     ConvertedImageItem,
     convertSingleImage,
+    detectInputFormat,
     formatBytes,
     ImageFormat,
 } from "./image-engine";
@@ -14,22 +15,15 @@ const FORMATS: { id: ImageFormat; label: string }[] = [
     { id: "png", label: "PNG" },
 ];
 
-const WIDTH_OPTIONS: { label: string; value: number | null }[] = [
-    { label: "Giữ kích thước gốc", value: null },
-    { label: "Tối đa 1920px", value: 1920 },
-    { label: "Tối đa 1280px", value: 1280 },
-    { label: "Tối đa 800px", value: 800 },
-];
-
 export function ImageConverterTool() {
     const [files, setFiles] = useState<File[]>([]);
     const [targetFormat, setTargetFormat] = useState<ImageFormat>("webp");
     const [quality, setQuality] = useState<number>(0.85);
-    const [maxWidth, setMaxWidth] = useState<number | null>(null);
     const [results, setResults] = useState<ConvertedImageItem[]>([]);
     const [selectedIndex, setSelectedIndex] = useState<number>(0);
     const [isDragging, setIsDragging] = useState(false);
     const [notice, setNotice] = useState("");
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (files.length === 0) {
@@ -39,7 +33,7 @@ export function ImageConverterTool() {
 
         let cancelled = false;
         Promise.all(
-            files.map((f) => convertSingleImage(f, targetFormat, quality, maxWidth))
+            files.map((f) => convertSingleImage(f, targetFormat, quality))
         ).then((items) => {
             if (!cancelled) {
                 setResults(items);
@@ -50,7 +44,7 @@ export function ImageConverterTool() {
         return () => {
             cancelled = true;
         };
-    }, [files, targetFormat, quality, maxWidth]);
+    }, [files, targetFormat, quality]);
 
     function addFiles(picked: FileList | null) {
         if (!picked) return;
@@ -68,6 +62,15 @@ export function ImageConverterTool() {
         e.preventDefault();
         setIsDragging(false);
         addFiles(e.dataTransfer.files);
+    }
+
+    function clearFiles() {
+        setFiles([]);
+        setResults([]);
+        setSelectedIndex(0);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
     }
 
     function downloadItem(item: ConvertedImageItem) {
@@ -104,42 +107,67 @@ export function ImageConverterTool() {
             <div className="rp-eyebrow">PNG · JPG · WEBP · Hàng loạt</div>
             <h1 className="rp-display">Đổi đuôi & nén ảnh.</h1>
             <p className="rp-lead">
-                Chọn một hoặc nhiều ảnh cùng lúc, đổi định dạng, thu nhỏ kích thước và tải về ngay trên trình duyệt.
+                Chọn một hoặc nhiều ảnh cùng lúc, đổi định dạng, chỉnh chất lượng nén và tải về ngay trên trình duyệt.
             </p>
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
-                    <label
-                        onDragOver={(e) => {
-                            e.preventDefault();
-                            setIsDragging(true);
-                        }}
-                        onDragLeave={() => setIsDragging(false)}
-                        onDrop={onDrop}
-                        className={`rp-dropzone ${isDragging ? "is-dragging" : ""}`}
-                    >
-                        <span className="rp-dropzone-name">
-                            {files.length === 0
-                                ? "Kéo thả một hoặc nhiều ảnh vào đây"
-                                : files.length === 1
-                                    ? files[0].name
-                                    : `Đã chọn ${files.length} ảnh`}
-                        </span>
-                        <span className="rp-dropzone-hint">
-                            {files.length > 0
-                                ? `Tổng gốc: ${formatBytes(
-                                    files.reduce((sum, f) => sum + f.size, 0)
-                                )} · Bấm để chọn lại`
-                                : "Hỗ trợ chọn nhiều tệp PNG, JPG, WEBP cùng lúc"}
-                        </span>
-                        <input
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            onChange={onChange}
-                            className="hidden"
-                        />
-                    </label>
+                    <div>
+                        <div className="flex items-center justify-between mb-2">
+                            <span className="rp-label !mb-0">Ảnh đầu vào</span>
+                            {files.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={clearFiles}
+                                    className="text-xs font-medium text-[#76716f] underline cursor-pointer bg-transparent border-0"
+                                >
+                                    Xóa
+                                </button>
+                            )}
+                        </div>
+
+                        <label
+                            onDragOver={(e) => {
+                                e.preventDefault();
+                                setIsDragging(true);
+                            }}
+                            onDragLeave={() => setIsDragging(false)}
+                            onDrop={onDrop}
+                            className={`rp-dropzone ${isDragging ? "is-dragging" : ""}`}
+                        >
+                            <span className="rp-dropzone-name">
+                                {files.length === 0
+                                    ? "Kéo thả một hoặc nhiều ảnh vào đây"
+                                    : files.length === 1
+                                        ? files[0].name
+                                        : `Đã chọn ${files.length} ảnh`}
+                            </span>
+                            <span className="rp-dropzone-hint">
+                                {files.length > 0
+                                    ? `Tổng gốc: ${formatBytes(
+                                        files.reduce((sum, f) => sum + f.size, 0)
+                                    )} · Bấm để chọn lại`
+                                    : "Hỗ trợ chọn nhiều tệp PNG, JPG, WEBP cùng lúc"}
+                            </span>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                onChange={onChange}
+                                className="hidden"
+                            />
+                        </label>
+
+                        {files.length > 0 && (
+                            <p className="mt-2 text-xs text-[#52545a]">
+                                Định dạng đầu vào:{" "}
+                                <strong className="font-medium text-[#0e0e0f]">
+                                    {Array.from(new Set(files.map(detectInputFormat))).join(", ")}
+                                </strong>
+                            </p>
+                        )}
+                    </div>
 
                     {/* Định dạng đích */}
                     <div>
@@ -153,23 +181,6 @@ export function ImageConverterTool() {
                                     className={`rp-chip ${targetFormat === f.id ? "is-active" : ""}`}
                                 >
                                     {f.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Resize chiều ngang */}
-                    <div>
-                        <span className="rp-label">Kích thước ảnh</span>
-                        <div className="rp-chips">
-                            {WIDTH_OPTIONS.map((opt) => (
-                                <button
-                                    key={opt.label}
-                                    type="button"
-                                    onClick={() => setMaxWidth(opt.value)}
-                                    className={`rp-chip ${maxWidth === opt.value ? "is-active" : ""}`}
-                                >
-                                    {opt.label}
                                 </button>
                             ))}
                         </div>
@@ -215,7 +226,10 @@ export function ImageConverterTool() {
                                             }`}
                                     >
                                         <span className="truncate text-[#0e0e0f]">
-                                            {item.outputName}
+                                            {item.outputName}{" "}
+                                            <span className="text-[#76716f]">
+                                                ({item.inputFormat})
+                                            </span>
                                         </span>
                                         <span className="shrink-0 text-[#52545a]">
                                             {formatBytes(item.originalSize)} →{" "}
@@ -230,22 +244,27 @@ export function ImageConverterTool() {
 
                 {/* Khung preview & tải */}
                 <div className="rp-card-coral">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#1a1919]">
-                        <span>
+                    <div className="space-y-1 text-xs font-medium text-[#1a1919]">
+                        <div className="flex items-center justify-between gap-2">
+                            <span>
+                                {activeItem
+                                    ? `${activeItem.inputFormat} → ${targetFormat === "jpeg" ? "JPG" : targetFormat.toUpperCase()}`
+                                    : "Xem trước"}
+                            </span>
+                            <span className="text-[#52545a]">
+                                {activeItem ? `${activeItem.width} × ${activeItem.height}px` : "—"}
+                            </span>
+                        </div>
+                        <div className="text-[#52545a]">
                             {activeItem
-                                ? `${activeItem.width} × ${activeItem.height}px`
-                                : "Xem trước"}
-                        </span>
-                        <span>
-                            {activeItem
-                                ? `${formatBytes(activeItem.originalSize)} → ${formatBytes(
+                                ? `Dung lượng: ${formatBytes(activeItem.originalSize)} → ${formatBytes(
                                     activeItem.convertedSize
                                 )}${diffPercent !== null
                                     ? ` (${diffPercent > 0 ? `+${diffPercent}%` : `${diffPercent}%`})`
                                     : ""
                                 }`
-                                : "—"}
-                        </span>
+                                : "Chưa có ảnh"}
+                        </div>
                     </div>
 
                     <div className="rp-preview-frame">

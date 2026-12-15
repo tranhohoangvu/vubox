@@ -3,6 +3,7 @@ export type ImageFormat = "png" | "jpeg" | "webp";
 export interface ConvertedImageItem {
     id: string;
     originalName: string;
+    inputFormat: string;
     outputName: string;
     dataUrl: string;
     blob: Blob;
@@ -29,6 +30,19 @@ function getBaseName(fileName: string): string {
     return idx > 0 ? fileName.slice(0, idx) : fileName || "vubox-image";
 }
 
+export function detectInputFormat(file: File): string {
+    const mimeSub = file.type.split("/")[1]?.toLowerCase() ?? "";
+    if (mimeSub === "jpeg" || mimeSub === "jpg") return "JPG";
+    if (mimeSub) return mimeSub.toUpperCase();
+
+    const dotIdx = file.name.lastIndexOf(".");
+    if (dotIdx > 0) {
+        const ext = file.name.slice(dotIdx + 1).toUpperCase();
+        return ext === "JPEG" ? "JPG" : ext;
+    }
+    return "IMAGE";
+}
+
 export function formatBytes(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -38,8 +52,7 @@ export function formatBytes(bytes: number): string {
 export async function convertSingleImage(
     file: File,
     targetFormat: ImageFormat,
-    quality: number,
-    maxWidth: number | null // null = giữ nguyên kích thước gốc
+    quality: number
 ): Promise<ConvertedImageItem> {
     const objectUrl = URL.createObjectURL(file);
 
@@ -54,14 +67,8 @@ export async function convertSingleImage(
         const srcWidth = img.naturalWidth || img.width;
         const srcHeight = img.naturalHeight || img.height;
 
-        let outWidth = srcWidth;
-        let outHeight = srcHeight;
-
-        if (maxWidth && srcWidth > maxWidth) {
-            const ratio = maxWidth / srcWidth;
-            outWidth = maxWidth;
-            outHeight = Math.round(srcHeight * ratio);
-        }
+        const outWidth = srcWidth;
+        const outHeight = srcHeight;
 
         const canvas = document.createElement("canvas");
         canvas.width = outWidth;
@@ -100,6 +107,7 @@ export async function convertSingleImage(
         return {
             id: `${file.name}-${file.size}-${file.lastModified}`,
             originalName: file.name,
+            inputFormat: detectInputFormat(file),
             outputName,
             dataUrl,
             blob,

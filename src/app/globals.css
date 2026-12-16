@@ -659,13 +659,14 @@ body {
   gap: 4px;
 }
 
+/* Tăng độ tương phản cho tab đang chọn */
 .rp-seg-btn {
   flex: 1 1 0;
   min-width: 0;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 9999px;
   background: transparent;
-  padding: 7px 12px;
+  padding: 8px 12px;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.25;
@@ -674,13 +675,18 @@ body {
   text-overflow: ellipsis;
   color: var(--color-pewter);
   cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.rp-seg-btn:hover:not(.is-active) {
+  color: var(--color-ink-black);
 }
 
 .rp-seg-btn.is-active {
-  background-color: var(--color-pure-white);
-  color: var(--color-ink-black);
+  background-color: var(--color-ember-orange);
+  color: #ffffff;
   font-weight: 600;
-  border: 1px solid var(--color-ink-black);
+  border-color: var(--color-ember-orange);
 }
 
 .rp-input {

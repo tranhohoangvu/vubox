@@ -55,6 +55,7 @@ export function PdfToolsWorkspace() {
 
     // Điểm ngắt sau vị trí hiển thị idx (0-based trên pageOrder) cho chế độ Tách
     const [breakAfterPositions, setBreakAfterPositions] = useState<number[]>([]);
+    const [splitStrategy, setSplitStrategy] = useState<"breaks" | "range">("breaks");
 
     // Modal xem phóng to trang (lưu vị trí hiện tại trong pageOrder)
     const [zoomPosition, setZoomPosition] = useState<number | null>(null);
@@ -62,8 +63,11 @@ export function PdfToolsWorkspace() {
     const [zoomScale, setZoomScale] = useState<number>(1);
 
     // Danh sách file cho chế độ Gộp
-    const [mergeFiles, setMergeFiles] = useState<File[]>([]);
-    const [mergeFileNames, setMergeFileNames] = useState<string[]>([]);
+    interface MergeFileEntry {
+        file: File;
+        pageCount: number;
+    }
+    const [mergeItems, setMergeItems] = useState<MergeFileEntry[]>([]);
     const [mergedFileName, setMergedFileName] = useState("merged.pdf");
 
     // Kết quả xuất
@@ -183,8 +187,18 @@ export function PdfToolsWorkspace() {
         setStatusMessage(null);
         setResults([]);
         setSelectedResultId(null);
-        setMergeFiles((prev) => [...prev, ...pdfOnly]);
-        setMergeFileNames((prev) => [...prev, ...pdfOnly.map((f) => f.name)]);
+
+        const entries: MergeFileEntry[] = [];
+        for (const file of pdfOnly) {
+            try {
+                const pageCount = await getPdfPageCount(file);
+                entries.push({ file, pageCount });
+            } catch {
+                setErrorMessage(w.invalidPdfError);
+                return;
+            }
+        }
+        setMergeItems((prev) => [...prev, ...entries]);
     };
 
     const handleFilesSelected = async (fileList: FileList | null) => {
@@ -266,15 +280,9 @@ export function PdfToolsWorkspace() {
 
     const moveMergeItem = (index: number, delta: -1 | 1) => {
         const targetIndex = index + delta;
-        if (targetIndex < 0 || targetIndex >= mergeFiles.length) return;
+        if (targetIndex < 0 || targetIndex >= mergeItems.length) return;
 
-        setMergeFiles((prev) => {
-            const next = [...prev];
-            const [item] = next.splice(index, 1);
-            next.splice(targetIndex, 0, item);
-            return next;
-        });
-        setMergeFileNames((prev) => {
+        setMergeItems((prev) => {
             const next = [...prev];
             const [item] = next.splice(index, 1);
             next.splice(targetIndex, 0, item);
@@ -283,8 +291,7 @@ export function PdfToolsWorkspace() {
     };
 
     const removeMergeItem = (index: number) => {
-        setMergeFiles((prev) => prev.filter((_, i) => i !== index));
-        setMergeFileNames((prev) => prev.filter((_, i) => i !== index));
+        setMergeItems((prev) => prev.filter((_, i) => i !== index));
     };
 
     const handleClear = () => {
@@ -297,8 +304,7 @@ export function PdfToolsWorkspace() {
         setSelectedPages([]);
         setBreakAfterPositions([]);
         setZoomPosition(null);
-        setMergeFiles([]);
-        setMergeFileNames([]);
+        setMergeItems([]);
         setResults([]);
         setSelectedResultId(null);
         setStatusMessage(null);
@@ -354,15 +360,18 @@ export function PdfToolsWorkspace() {
                     setStatusMessage(w.splitDoneNotice.replace("{count}", String(items.length)));
                 }
             } else {
-                if (mergeFiles.length < 2) {
+                if (mergeItems.length < 2) {
                     setErrorMessage(w.needTwoMergeError);
                     return;
                 }
-                const out = await mergePdfFiles(mergeFiles, mergedFileName);
+                const out = await mergePdfFiles(
+                    mergeItems.map((m) => m.file),
+                    mergedFileName
+                );
                 if (!out) return;
                 setResults([out]);
                 setSelectedResultId(out.id);
-                setStatusMessage(w.mergeDoneNotice.replace("{count}", String(mergeFiles.length)));
+                setStatusMessage(w.mergeDoneNotice.replace("{count}", String(mergeItems.length)));
             }
         } catch {
             setErrorMessage(w.processError);
@@ -382,7 +391,7 @@ export function PdfToolsWorkspace() {
 
     const canSubmit =
         !isProcessing &&
-        (mode === "merge" ? mergeFiles.length >= 2 : Boolean(singleFile && singlePageCount > 0));
+        (mode === "merge" ? mergeItems.length >= 2 : Boolean(singleFile && singlePageCount > 0));
 
     const thumbMap = new Map(thumbnails.map((th) => [th.pageIndex, th]));
     const orderedThumbs = pageOrder
@@ -441,7 +450,7 @@ export function PdfToolsWorkspace() {
                         <div>
                             <div className="flex items-center justify-between gap-2 mb-2">
                                 <label className="rp-label !mb-0">{w.inputLabel}</label>
-                                {(singleFile || mergeFiles.length > 0) && (
+                                {(singleFile || mergeItems.length > 0) && (
                                     <button
                                         type="button"
                                         onClick={handleClear}
@@ -493,10 +502,10 @@ export function PdfToolsWorkspace() {
                                                 .replace("{size}", formatFileSize(singleFile.size))}
                                         </div>
                                     </>
-                                ) : mode === "merge" && mergeFiles.length > 0 ? (
+                                ) : mode === "merge" && mergeItems.length > 0 ? (
                                     <>
                                         <div className="rp-dropzone-name">
-                                            {w.mergeSelectedCount.replace("{count}", String(mergeFiles.length))}
+                                            {w.mergeSelectedCount.replace("{count}", String(mergeItems.length))}
                                         </div>
                                         <div className="rp-dropzone-hint">{w.addMorePdfHint}</div>
                                     </>
@@ -598,15 +607,15 @@ export function PdfToolsWorkspace() {
 
                         {mode === "merge" && (
                             <div className="rp-stack !gap-3">
-                                {mergeFileNames.length > 0 && (
+                                {mergeItems.length > 0 && (
                                     <div>
                                         <label className="rp-label">
-                                            {w.mergeOrderLabel.replace("{count}", String(mergeFileNames.length))}
+                                            {w.mergeOrderLabel.replace("{count}", String(mergeItems.length))}
                                         </label>
                                         <div className="flex flex-col gap-2">
-                                            {mergeFileNames.map((name, idx) => (
+                                            {mergeItems.map((entry, idx) => (
                                                 <div
-                                                    key={`${name}-${idx}`}
+                                                    key={`${entry.file.name}-${idx}`}
                                                     style={{
                                                         backgroundColor: "var(--color-warm-canvas)",
                                                         borderColor: "var(--color-sand)",
@@ -614,7 +623,8 @@ export function PdfToolsWorkspace() {
                                                     className="flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-xs"
                                                 >
                                                     <span className="truncate font-medium">
-                                                        {idx + 1}. {name}
+                                                        {idx + 1}. {entry.file.name} · {entry.pageCount}{" "}
+                                                        {w.pagesUnit ?? "trang"}
                                                     </span>
                                                     <div className="flex items-center gap-1 shrink-0">
                                                         <button
@@ -628,7 +638,7 @@ export function PdfToolsWorkspace() {
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            disabled={idx === mergeFileNames.length - 1}
+                                                            disabled={idx === mergeItems.length - 1}
                                                             onClick={() => moveMergeItem(idx, 1)}
                                                             className="rp-chip !py-1 !px-2 disabled:opacity-35"
                                                             aria-label="Move down"
@@ -837,10 +847,10 @@ export function PdfToolsWorkspace() {
                                         }}
                                         style={{
                                             backgroundColor: isChecked
-                                                ? "var(--color-blush-coral)"
+                                                ? "var(--color-coral-start)"
                                                 : "var(--color-warm-canvas)",
                                             borderColor: isChecked
-                                                ? "var(--color-coral-flame)"
+                                                ? "var(--color-ember-orange)"
                                                 : "var(--color-sand)",
                                         }}
                                         className="w-full rounded-2xl border p-2.5 transition cursor-pointer select-none"
@@ -952,10 +962,10 @@ export function PdfToolsWorkspace() {
                                             }
                                             style={{
                                                 backgroundColor: hasBreakAfter
-                                                    ? "var(--color-coral-flame)"
+                                                    ? "var(--color-ember-orange)"
                                                     : "var(--color-pure-white)",
                                                 borderColor: hasBreakAfter
-                                                    ? "var(--color-coral-flame)"
+                                                    ? "var(--color-ember-orange)"
                                                     : "var(--color-sand)",
                                                 color: hasBreakAfter
                                                     ? "#ffffff"

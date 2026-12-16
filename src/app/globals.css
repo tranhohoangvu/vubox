@@ -83,7 +83,7 @@ body {
 }
 
 .rp-nav-inner {
-  max-width: 100%;
+  max-width: 1200px;
   width: 100%;
   min-height: 68px;
   margin: 0 auto;
@@ -92,6 +92,10 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.rp-nav-inner.is-fluid {
+  max-width: 100%;
 }
 
 .rp-brand {

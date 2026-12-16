@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppProviders";
@@ -65,15 +65,54 @@ function MoonIcon() {
     );
 }
 
-function CenterNavPill() {
+function HamburgerIcon({ open }: { open: boolean }) {
+    return (
+        <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            {open ? (
+                <>
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                </>
+            ) : (
+                <>
+                    <path d="M4 7h16" />
+                    <path d="M4 12h16" />
+                    <path d="M4 17h16" />
+                </>
+            )}
+        </svg>
+    );
+}
+
+function useNavItems() {
     const pathname = usePathname();
     const { t } = useApp();
+
+    const isToolsHub = pathname === "/tools";
+    const isDashboard = pathname.startsWith("/tools/");
 
     const items = [
         { href: "/", label: t.nav.home, active: pathname === "/" },
         { href: "/about", label: t.nav.about, active: pathname === "/about" },
-        { href: "/tools", label: t.nav.tools, active: pathname.startsWith("/tools") },
+        { href: "/tools", label: t.nav.tools, active: isToolsHub },
+        { href: "/tools/qr", label: t.nav.dashboard, active: isDashboard },
     ];
+
+    return { items, isDashboard };
+}
+
+function CenterNavPill() {
+    const { items } = useNavItems();
 
     return (
         <nav
@@ -92,7 +131,7 @@ function CenterNavPill() {
                         backgroundColor: item.active ? "var(--color-ember-orange)" : "transparent",
                         color: item.active ? "#ffffff" : "var(--color-pewter)",
                     }}
-                    className={`px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] whitespace-nowrap shrink-0 transition ${item.active ? "font-semibold" : "font-medium hover:opacity-80"
+                    className={`px-3.5 py-1.5 rounded-full text-[13px] whitespace-nowrap shrink-0 transition ${item.active ? "font-semibold" : "font-medium hover:opacity-80"
                         }`}
                 >
                     {item.label}
@@ -102,7 +141,13 @@ function CenterNavPill() {
     );
 }
 
-function RightActions() {
+function RightActions({
+    mobileOpen,
+    onToggleMobile,
+}: {
+    mobileOpen?: boolean;
+    onToggleMobile?: () => void;
+}) {
     const { theme, toggleTheme, locale, toggleLocale, t } = useApp();
     const themeLabel = theme === "dark" ? t.nav.themeLight : t.nav.themeDark;
 
@@ -125,14 +170,62 @@ function RightActions() {
             >
                 {theme === "dark" ? <SunIcon /> : <MoonIcon />}
             </button>
+
+            {onToggleMobile && (
+                <div className="sm:hidden">
+                    <button
+                        type="button"
+                        onClick={onToggleMobile}
+                        aria-label="Menu"
+                        aria-expanded={Boolean(mobileOpen)}
+                        className="rp-pill-badge !p-2 cursor-pointer"
+                    >
+                        <HamburgerIcon open={Boolean(mobileOpen)} />
+                    </button>
+                </div>
+            )}
         </div>
     );
 }
 
-export function TopNav() {
+function TopNavInner() {
+    const pathname = usePathname();
+    const { items, isDashboard } = useNavItems();
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const headerWrapRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        setMobileOpen(false);
+    }, [pathname]);
+
+    useEffect(() => {
+        if (!mobileOpen) return;
+
+        const handleOutside = (e: MouseEvent) => {
+            if (headerWrapRef.current && !headerWrapRef.current.contains(e.target as Node)) {
+                setMobileOpen(false);
+            }
+        };
+
+        const handleKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                setMobileOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleOutside);
+        window.addEventListener("keydown", handleKey);
+        return () => {
+            document.removeEventListener("mousedown", handleOutside);
+            window.removeEventListener("keydown", handleKey);
+        };
+    }, [mobileOpen]);
+
     return (
-        <header className="rp-nav">
-            <div className="rp-nav-inner flex flex-wrap sm:grid sm:grid-cols-[1fr_auto_1fr] items-center justify-between min-w-0">
+        <div ref={headerWrapRef} className="relative">
+            <div
+                className={`rp-nav-inner ${isDashboard ? "is-fluid" : ""} flex sm:grid sm:grid-cols-[1fr_auto_1fr] items-center justify-between min-w-0`}
+            >
                 <div className="flex items-center min-w-0">
                     <Link href="/" className="rp-brand whitespace-nowrap">
                         <VuBoxMark />
@@ -140,16 +233,70 @@ export function TopNav() {
                     </Link>
                 </div>
 
-                <div className="order-3 sm:order-2 w-full sm:w-auto flex justify-center min-w-0">
-                    <Suspense fallback={<div className="h-8" />}>
-                        <CenterNavPill />
-                    </Suspense>
+                <div className="hidden sm:flex justify-center min-w-0">
+                    <CenterNavPill />
                 </div>
 
-                <div className="order-2 sm:order-3 flex justify-end shrink-0">
-                    <RightActions />
+                <div className="flex justify-end shrink-0">
+                    <RightActions
+                        mobileOpen={mobileOpen}
+                        onToggleMobile={() => setMobileOpen((prev) => !prev)}
+                    />
                 </div>
             </div>
+
+            {mobileOpen && (
+                <div
+                    style={{
+                        backgroundColor: "var(--color-pure-white)",
+                        borderColor: "var(--color-sand)",
+                    }}
+                    className="sm:hidden border-t px-4 py-3 shadow-lg"
+                >
+                    <nav aria-label="Mobile Primary" className="flex flex-col gap-1.5">
+                        {items.map((item) => (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setMobileOpen(false)}
+                                style={{
+                                    backgroundColor: item.active
+                                        ? "var(--color-ember-orange)"
+                                        : "transparent",
+                                    color: item.active ? "#ffffff" : "var(--color-ink-black)",
+                                }}
+                                className={`px-3.5 py-2.5 rounded-2xl text-sm transition ${item.active
+                                    ? "font-semibold"
+                                    : "font-medium hover:bg-[var(--color-warm-canvas)]"
+                                    }`}
+                            >
+                                {item.label}
+                            </Link>
+                        ))}
+                    </nav>
+                </div>
+            )}
+        </div>
+    );
+}
+
+export function TopNav() {
+    return (
+        <header className="rp-nav">
+            <Suspense
+                fallback={
+                    <div className="rp-nav-inner flex items-center justify-between min-w-0">
+                        <Link href="/" className="rp-brand whitespace-nowrap">
+                            <VuBoxMark />
+                            <span>VuBox</span>
+                        </Link>
+                        <div className="hidden sm:block h-8" />
+                        <RightActions />
+                    </div>
+                }
+            >
+                <TopNavInner />
+            </Suspense>
         </header>
     );
 }

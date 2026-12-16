@@ -5,13 +5,14 @@ export const DICTIONARIES = {
         nav: {
             home: "Trang chủ",
             tools: "Công cụ",
+            dashboard: "Dashboard",
             about: "Giới thiệu",
             themeLight: "Sáng",
             themeDark: "Tối",
         },
         footer: {
             tagline: "VuBox · Xử lý trực tiếp trên trình duyệt, không lưu database",
-            version: "v0.1.0",
+            version: "v0.1.2",
             copyright: "© 2026 VuBox",
         },
         landing: {
@@ -261,13 +262,14 @@ export const DICTIONARIES = {
         nav: {
             home: "Home",
             tools: "Tools",
+            dashboard: "Dashboard",
             about: "About",
             themeLight: "Light",
             themeDark: "Dark",
         },
         footer: {
             tagline: "VuBox · Runs locally in your browser, zero database",
-            version: "v0.1.0",
+            version: "v0.1.2",
             copyright: "© 2026 VuBox",
         },
         landing: {

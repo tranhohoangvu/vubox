@@ -1,7 +1,23 @@
 import { Dictionary } from "@/i18n/dictionaries";
 
-export type ToolId = "qr" | "image-converter" | "image-resizer" | "pdf-tools";
-export type ToolIconKey = "qr" | "converter" | "resizer" | "pdf";
+export type ToolId =
+    | "qr"
+    | "image-converter"
+    | "image-resizer"
+    | "pdf-tools"
+    | "json"
+    | "base64"
+    | "text"
+    | "password";
+export type ToolIconKey =
+    | "qr"
+    | "converter"
+    | "resizer"
+    | "pdf"
+    | "json"
+    | "base64"
+    | "text"
+    | "password";
 
 export interface ToolItem {
     id: ToolId;
@@ -43,6 +59,38 @@ export const TOOLS: ToolItem[] = [
         icon: "pdf",
         name: "Cắt · Tách · Gộp PDF",
         shortDesc: "Cắt trang · Tách lẻ · Gộp file",
+        status: "ready",
+    },
+    {
+        id: "json",
+        href: "/tools/json",
+        icon: "json",
+        name: "JSON Formatter",
+        shortDesc: "Định dạng · Thu gọn · Kiểm lỗi",
+        status: "ready",
+    },
+    {
+        id: "base64",
+        href: "/tools/base64",
+        icon: "base64",
+        name: "Base64 Encode / Decode",
+        shortDesc: "Mã hóa · Giải mã · Văn bản / Tệp",
+        status: "ready",
+    },
+    {
+        id: "text",
+        href: "/tools/text",
+        icon: "text",
+        name: "Đếm chữ & Xử lý văn bản",
+        shortDesc: "Đếm từ · Đổi chữ · Tạo slug",
+        status: "ready",
+    },
+    {
+        id: "password",
+        href: "/tools/password",
+        icon: "password",
+        name: "Tạo mật khẩu",
+        shortDesc: "Ngẫu nhiên · Tùy chỉnh độ dài",
         status: "ready",
     },
 ];

@@ -72,7 +72,31 @@ export const DICTIONARIES = {
                 name: "Cắt · Tách · Gộp PDF",
                 shortDesc: "Cắt trang · Tách lẻ · Gộp file",
                 cardDesc:
-                    "Trích trang theo dải, tách PDF thành từng trang riêng lẻ hoặc gộp nhiều file PDF ngay trên trình duyệt.",
+                    "Cắt các trang cần giữ, tách file PDF thành từng trang hoặc gộp nhiều file PDF theo thứ tự.",
+            },
+            json: {
+                name: "JSON Formatter",
+                shortDesc: "Định dạng · Thu gọn · Kiểm lỗi",
+                cardDesc:
+                    "Định dạng, thu gọn và kiểm tra cú pháp JSON trực tiếp trên trình duyệt.",
+            },
+            base64: {
+                name: "Base64 Encode / Decode",
+                shortDesc: "Mã hóa · Giải mã · Văn bản / Tệp",
+                cardDesc:
+                    "Mã hóa và giải mã chuỗi UTF-8 hoặc tệp nhỏ sang Base64 ngay trên trình duyệt.",
+            },
+            text: {
+                name: "Đếm chữ & Xử lý văn bản",
+                shortDesc: "Đếm từ · Đổi chữ · Tạo slug",
+                cardDesc:
+                    "Đếm từ, ký tự, dòng và đổi chữ hoa/thường, tạo slug hoặc dọn khoảng trắng.",
+            },
+            password: {
+                name: "Tạo mật khẩu",
+                shortDesc: "Ngẫu nhiên · Tùy chỉnh độ dài",
+                cardDesc:
+                    "Sinh mật khẩu ngẫu nhiên an toàn bằng crypto.getRandomValues ngay trên trình duyệt.",
             },
         },
         qrWorkspace: {
@@ -326,10 +350,34 @@ export const DICTIONARIES = {
                     "Resize images to custom dimensions with safe aspect-ratio locking enabled by default.",
             },
             "pdf-tools": {
-                name: "PDF Cut · Split · Merge",
-                shortDesc: "Cut pages · Split · Merge",
+                name: "Cut · Split · Merge PDF",
+                shortDesc: "Cut pages · Split · Merge files",
                 cardDesc:
-                    "Extract page ranges, split PDFs into single pages, or merge multiple PDFs locally in your browser.",
+                    "Extract selected pages, split PDFs into individual pages, or merge multiple PDF files in order.",
+            },
+            json: {
+                name: "JSON Formatter",
+                shortDesc: "Format · Minify · Validate",
+                cardDesc:
+                    "Format, minify, and validate JSON syntax directly in your browser.",
+            },
+            base64: {
+                name: "Base64 Encode / Decode",
+                shortDesc: "Encode · Decode · Text / File",
+                cardDesc:
+                    "Encode and decode UTF-8 text or small files with Base64 locally in your browser.",
+            },
+            text: {
+                name: "Text Counter & Tools",
+                shortDesc: "Word count · Case · Slug",
+                cardDesc:
+                    "Count words, characters, and lines, transform text case, generate slugs, or clean spaces.",
+            },
+            password: {
+                name: "Password Generator",
+                shortDesc: "Random · Custom length",
+                cardDesc:
+                    "Generate strong random passwords locally using crypto.getRandomValues.",
             },
         },
         qrWorkspace: {

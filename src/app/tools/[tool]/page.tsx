@@ -7,6 +7,10 @@ import { QrTool } from "@/tools/qr/QrTool";
 import { ImageConverterTool } from "@/tools/image-converter/ImageConverterTool";
 import { ImageResizerTool } from "@/tools/image-resizer/ImageResizerTool";
 import { PdfToolsWorkspace } from "@/tools/pdf-tools";
+import { JsonTool } from "@/tools/json/JsonTool";
+import { Base64Tool } from "@/tools/base64/Base64Tool";
+import { TextTool } from "@/tools/text/TextTool";
+import { PasswordTool } from "@/tools/password/PasswordTool";
 import type { ToolId } from "@/tools/registry";
 
 function ToolWorkspaceContent() {
@@ -23,6 +27,14 @@ function ToolWorkspaceContent() {
                 return <ImageResizerTool />;
             case "pdf-tools":
                 return <PdfToolsWorkspace />;
+            case "json":
+                return <JsonTool />;
+            case "base64":
+                return <Base64Tool />;
+            case "text":
+                return <TextTool />;
+            case "password":
+                return <PasswordTool />;
             default:
                 return <QrTool />;
         }

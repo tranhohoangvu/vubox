@@ -397,7 +397,7 @@ export function PdfToolsWorkspace() {
     const isZoomedChecked = zoomedThumb ? selectedPages.includes(zoomedThumb.pageIndex) : false;
 
     return (
-        <div>
+        <div className="rp-main">
             <div className="rp-eyebrow">{w.eyebrow}</div>
             <h1 className="rp-display">{w.title}</h1>
             <p className="rp-lead">{w.lead}</p>
@@ -543,9 +543,11 @@ export function PdfToolsWorkspace() {
                                     value={rangeInput}
                                     onChange={(e) => handleRangeInputChange(e.target.value)}
                                     placeholder={w.rangePlaceholder}
-                                    className="rp-input"
+                                    className="rp-input min-w-0 max-w-full"
                                 />
-                                <p className="rp-dropzone-hint !text-left mt-1.5">{w.cutRangeHint}</p>
+                                <p className="rp-dropzone-hint !text-left mt-1.5 break-words">
+                                    {w.cutRangeHint}
+                                </p>
                             </div>
                         )}
 
@@ -581,9 +583,9 @@ export function PdfToolsWorkspace() {
                                     value={rangeInput}
                                     onChange={(e) => handleRangeInputChange(e.target.value)}
                                     placeholder={w.splitPlaceholder}
-                                    className="rp-input"
+                                    className="rp-input min-w-0 max-w-full"
                                 />
-                                <p className="rp-dropzone-hint !text-left mt-1.5">
+                                <p className="rp-dropzone-hint !text-left mt-1.5 break-words">
                                     {breakAfterPositions.length > 0
                                         ? (w.activeBreaksHint ?? "Đang tách theo {count} điểm cắt đã chọn giữa các trang.").replace(
                                             "{count}",
@@ -774,7 +776,7 @@ export function PdfToolsWorkspace() {
                         backgroundColor: "var(--color-pure-white)",
                         borderColor: "var(--color-sand)",
                     }}
-                    className="mt-6 rounded-3xl border p-5"
+                    className="mt-6 rounded-3xl border p-4 sm:p-5 overflow-x-clip max-w-full"
                 >
                     <div className="space-y-1.5 mb-4">
                         <h2 className="text-sm font-semibold">

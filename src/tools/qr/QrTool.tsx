@@ -8,6 +8,7 @@ import {
     QrMode,
     WifiEncryption,
 } from "./qr-engine";
+import { AppSelect } from "@/components/ui/AppSelect";
 
 const SIZES = [512, 1024, 2048];
 
@@ -114,7 +115,7 @@ export function QrTool() {
     }
 
     return (
-        <div>
+        <div className="rp-main">
             <div className="rp-eyebrow">{q.eyebrow}</div>
             <h1 className="rp-display">{q.title}</h1>
             <p className="rp-lead">{q.lead}</p>
@@ -162,19 +163,17 @@ export function QrTool() {
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
+                                <div className="min-w-0">
                                     <label className="rp-label">{q.securityLabel}</label>
-                                    <select
+                                    <AppSelect
                                         value={encryption}
-                                        onChange={(e) =>
-                                            setEncryption(e.target.value as WifiEncryption)
-                                        }
-                                        className="rp-input"
-                                    >
-                                        <option value="WPA">{q.secWpa}</option>
-                                        <option value="WEP">{q.secWep}</option>
-                                        <option value="nopass">{q.secNone}</option>
-                                    </select>
+                                        onChange={(val) => setEncryption(val as WifiEncryption)}
+                                        options={[
+                                            { value: "WPA", label: q.secWpa },
+                                            { value: "WEP", label: q.secWep },
+                                            { value: "nopass", label: q.secNone },
+                                        ]}
+                                    />
                                 </div>
 
                                 {encryption !== "nopass" && (

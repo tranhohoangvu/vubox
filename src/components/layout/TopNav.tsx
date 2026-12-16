@@ -82,7 +82,7 @@ function CenterNavPill() {
                 backgroundColor: "var(--color-card-soft)",
                 borderColor: "var(--color-sand)",
             }}
-            className="inline-flex items-center gap-1 rounded-full border p-1"
+            className="inline-flex items-center gap-1 rounded-full border p-1 max-w-full overflow-x-auto"
         >
             {items.map((item) => (
                 <Link
@@ -92,7 +92,7 @@ function CenterNavPill() {
                         backgroundColor: item.active ? "var(--color-ember-orange)" : "transparent",
                         color: item.active ? "#ffffff" : "var(--color-pewter)",
                     }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] transition ${item.active ? "font-semibold" : "font-medium hover:opacity-80"
+                    className={`px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] whitespace-nowrap shrink-0 transition ${item.active ? "font-semibold" : "font-medium hover:opacity-80"
                         }`}
                 >
                     {item.label}
@@ -132,21 +132,23 @@ function RightActions() {
 export function TopNav() {
     return (
         <header className="rp-nav">
-            <div className="rp-nav-inner grid grid-cols-[1fr_auto_1fr] items-center">
-                <div className="flex items-center">
-                    <Link href="/" className="rp-brand">
+            <div className="rp-nav-inner flex flex-wrap sm:grid sm:grid-cols-[1fr_auto_1fr] items-center justify-between min-w-0">
+                <div className="flex items-center min-w-0">
+                    <Link href="/" className="rp-brand whitespace-nowrap">
                         <VuBoxMark />
                         <span>VuBox</span>
                     </Link>
                 </div>
 
-                <div className="flex justify-center">
+                <div className="order-3 sm:order-2 w-full sm:w-auto flex justify-center min-w-0">
                     <Suspense fallback={<div className="h-8" />}>
                         <CenterNavPill />
                     </Suspense>
                 </div>
 
-                <RightActions />
+                <div className="order-2 sm:order-3 flex justify-end shrink-0">
+                    <RightActions />
+                </div>
             </div>
         </header>
     );

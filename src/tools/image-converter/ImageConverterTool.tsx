@@ -110,7 +110,7 @@ export function ImageConverterTool() {
     const formatLabel = targetFormat === "jpeg" ? "JPG" : targetFormat.toUpperCase();
 
     return (
-        <div>
+        <div className="rp-main">
             <div className="rp-eyebrow">{c.eyebrow}</div>
             <h1 className="rp-display">{c.title}</h1>
             <p className="rp-lead">{c.lead}</p>
@@ -250,7 +250,7 @@ export function ImageConverterTool() {
                                         >
                                             <span
                                                 style={{ color: "var(--color-ink-black)" }}
-                                                className="truncate"
+                                                className="min-w-0 flex-1 truncate"
                                             >
                                                 {item.outputName}{" "}
                                                 <span style={{ color: "var(--color-warm-gray)" }}>
@@ -259,7 +259,7 @@ export function ImageConverterTool() {
                                             </span>
                                             <span
                                                 style={{ color: "var(--color-pewter)" }}
-                                                className="shrink-0"
+                                                className="shrink-0 text-[11px]"
                                             >
                                                 {formatBytes(item.originalSize)} →{" "}
                                                 {formatBytes(item.convertedSize)}

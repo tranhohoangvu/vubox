@@ -29,9 +29,9 @@ function ToolWorkspaceContent() {
     }
 
     return (
-        <div className="rp-container">
+        <div className="rp-container w-full max-w-full overflow-x-clip">
             <ToolSidebar />
-            <main className="rp-main">{renderTool()}</main>
+            <main className="rp-main w-full min-w-0 max-w-full">{renderTool()}</main>
         </div>
     );
 }

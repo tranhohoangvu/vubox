@@ -19,7 +19,7 @@ export default function ToolsDirectoryPage() {
                 <p className="lp-desc">{t.hub.lead}</p>
             </section>
 
-            <section className="pb-14">
+            <section className="pb-10 sm:pb-14 min-w-0">
                 <div className="lp-bento-grid">
                     {TOOLS.map((tool, index) => {
                         const copy = getToolCopy(tool.id, t);
@@ -34,17 +34,19 @@ export default function ToolsDirectoryPage() {
                             <Link
                                 key={tool.id}
                                 href={tool.href}
-                                className={`lp-bento-card ${accentClass}`}
+                                className={`lp-bento-card ${accentClass} min-w-0`}
                             >
-                                <div>
-                                    <div className="flex items-center gap-2.5 mb-3">
-                                        <ToolIcon name={tool.icon} size={22} />
-                                        <span className="lp-bento-eyebrow !mb-0">
+                                <div className="min-w-0">
+                                    <div className="flex items-start gap-2.5 mb-3 min-w-0">
+                                        <span className="shrink-0 mt-0.5">
+                                            <ToolIcon name={tool.icon} size={22} />
+                                        </span>
+                                        <span className="lp-bento-eyebrow !mb-0 min-w-0 break-words">
                                             0{index + 1} · {copy.shortDesc}
                                         </span>
                                     </div>
-                                    <h2 className="lp-bento-sub">{copy.name}</h2>
-                                    <p className="lp-bento-copy">{copy.cardDesc}</p>
+                                    <h2 className="lp-bento-sub break-words">{copy.name}</h2>
+                                    <p className="lp-bento-copy break-words">{copy.cardDesc}</p>
                                 </div>
                                 <div className="lp-bento-action">{t.hub.openTool}</div>
                             </Link>

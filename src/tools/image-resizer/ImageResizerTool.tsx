@@ -157,7 +157,7 @@ export function ImageResizerTool() {
     const formatLabel = outputFormat === "jpeg" ? "JPG" : outputFormat.toUpperCase();
 
     return (
-        <div>
+        <div className="rp-main">
             <div className="rp-eyebrow">{r.eyebrow}</div>
             <h1 className="rp-display">{r.title}</h1>
             <p className="rp-lead">{r.lead}</p>
@@ -247,8 +247,8 @@ export function ImageResizerTool() {
                             )}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+                            <div className="min-w-0">
                                 <label
                                     style={{ color: "var(--color-pewter)" }}
                                     className="rp-label text-xs"
@@ -263,7 +263,7 @@ export function ImageResizerTool() {
                                     className="rp-input"
                                 />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <label
                                     style={{ color: "var(--color-pewter)" }}
                                     className="rp-label text-xs"

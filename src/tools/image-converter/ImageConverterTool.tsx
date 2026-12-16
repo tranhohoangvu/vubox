@@ -118,14 +118,14 @@ export function ImageConverterTool() {
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
-                        <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center justify-between gap-2 mb-2">
                             <span className="rp-label !mb-0">{c.inputLabel}</span>
                             {files.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={clearFiles}
                                     style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
+                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0 whitespace-nowrap shrink-0"
                                 >
                                     {c.clearBtn}
                                 </button>

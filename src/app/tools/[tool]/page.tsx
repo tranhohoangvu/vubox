@@ -6,6 +6,7 @@ import { ToolSidebar } from "@/components/layout/ToolSidebar";
 import { QrTool } from "@/tools/qr/QrTool";
 import { ImageConverterTool } from "@/tools/image-converter/ImageConverterTool";
 import { ImageResizerTool } from "@/tools/image-resizer/ImageResizerTool";
+import { PdfToolsWorkspace } from "@/tools/pdf-tools";
 import type { ToolId } from "@/tools/registry";
 
 function ToolWorkspaceContent() {
@@ -20,6 +21,8 @@ function ToolWorkspaceContent() {
                 return <ImageConverterTool />;
             case "image-resizer":
                 return <ImageResizerTool />;
+            case "pdf-tools":
+                return <PdfToolsWorkspace />;
             default:
                 return <QrTool />;
         }

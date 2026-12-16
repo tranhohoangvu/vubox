@@ -629,7 +629,9 @@ body {
 
 .rp-seg {
   display: inline-flex;
-  border-radius: 9999px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  border-radius: 24px;
   background-color: var(--color-warm-canvas);
   border: 1px solid var(--color-sand);
   padding: 4px;
@@ -643,6 +645,8 @@ body {
   padding: 7px 16px;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
   color: var(--color-pewter);
   cursor: pointer;
 }
@@ -686,6 +690,8 @@ body {
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
   color: var(--color-ink-black);
   cursor: pointer;
 }
@@ -852,7 +858,8 @@ body {
   }
 
   .rp-tool-btn {
-    min-width: 180px;
+    min-width: 215px;
+    flex-shrink: 0;
   }
 }
 

@@ -230,14 +230,14 @@ export function QrTool() {
 
                     {/* Màu sắc: phân cấp rõ mục cha và hai mục con */}
                     <div className="rp-stack !gap-3">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="rp-label !mb-0">{q.colorsLabel}</span>
                             <button
                                 type="button"
                                 onClick={resetColors}
                                 disabled={isDefaultColors}
                                 style={{ color: "var(--color-pewter)" }}
-                                className="text-xs font-medium underline cursor-pointer bg-transparent border-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:no-underline"
+                                className="text-xs font-medium underline cursor-pointer bg-transparent border-0 whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed disabled:no-underline"
                             >
                                 {q.resetColors}
                             </button>
@@ -402,7 +402,7 @@ export function QrTool() {
                             type="button"
                             onClick={copyImage}
                             disabled={!qrData}
-                            className="rp-btn-outline w-full"
+                            className="rp-btn-outline w-full whitespace-nowrap"
                         >
                             {q.copyImage}
                         </button>

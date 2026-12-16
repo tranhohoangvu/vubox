@@ -165,35 +165,7 @@ export function ImageResizerTool() {
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="rp-label !mb-0">{r.inputLabel}</span>
-                            {files.length > 0 && (
-                                <p
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="text-xs"
-                                >
-                                    {r.originalFormatLabel}{" "}
-                                    <strong
-                                        style={{ color: "var(--color-ink-black)" }}
-                                        className="font-medium"
-                                    >
-                                        {Array.from(new Set(files.map(detectInputFormat))).join(", ")}
-                                    </strong>
-                                    {originalDims && (
-                                        <>
-                                            {" · "}
-                                            {r.originalDimsLabel}{" "}
-                                            <strong
-                                                style={{ color: "var(--color-ink-black)" }}
-                                                className="font-medium"
-                                            >
-                                                {originalDims.width} × {originalDims.height}px
-                                            </strong>
-                                        </>
-                                    )}
-                                </p>
-                            )}
-                        </div>
+                        <span className="rp-label">{r.inputLabel}</span>
 
                         <label
                             onDragOver={(e) => {
@@ -232,18 +204,31 @@ export function ImageResizerTool() {
                         </label>
 
                         {files.length > 0 && (
-                            <p
+                            <div
                                 style={{ color: "var(--color-pewter)" }}
-                                className="mt-2 text-xs"
+                                className="mt-2 space-y-0.5 text-xs"
                             >
-                                {r.inputFormatsLabel}{" "}
-                                <strong
-                                    style={{ color: "var(--color-ink-black)" }}
-                                    className="font-medium"
-                                >
-                                    {Array.from(new Set(files.map(detectInputFormat))).join(", ")}
-                                </strong>
-                            </p>
+                                <p>
+                                    {r.inputFormatsLabel}{" "}
+                                    <strong
+                                        style={{ color: "var(--color-ink-black)" }}
+                                        className="font-medium"
+                                    >
+                                        {Array.from(new Set(files.map(detectInputFormat))).join(", ")}
+                                    </strong>
+                                </p>
+                                {originalDims && (
+                                    <p>
+                                        {r.originalDimsLabel}{" "}
+                                        <strong
+                                            style={{ color: "var(--color-ink-black)" }}
+                                            className="font-medium"
+                                        >
+                                            {originalDims.width} × {originalDims.height}px
+                                        </strong>
+                                    </p>
+                                )}
+                            </div>
                         )}
                     </div>
 

@@ -13,9 +13,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "VuBox — Warm Client-side Toolkit",
+  title: {
+    default: "VuBox — Client-side Toolkit",
+    template: "%s · VuBox",
+  },
   description:
-    "Tạo mã QR tĩnh và chuyển đổi định dạng ảnh ngay trên trình duyệt, không database.",
+    "Bộ công cụ tiện ích chạy trực tiếp trên trình duyệt: QR, đổi đuôi & resize ảnh, cắt/tách/gộp PDF, JSON, Base64, văn bản và tạo mật khẩu. Zero upload.",
 };
 
 export default function RootLayout({

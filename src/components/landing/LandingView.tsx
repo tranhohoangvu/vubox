@@ -54,11 +54,11 @@ export function LandingView() {
                 </div>
             </section>
 
-            {/* 3 card công cụ bên dưới */}
+            {/* Lưới 8 công cụ cân đối 4×2 trên desktop */}
             <section className="pt-8 pb-6" aria-label={l.cardsEyebrow}>
                 <div className="rp-eyebrow text-center">{l.cardsEyebrow}</div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-5">
                     {TOOLS.map((tool) => {
                         const copy = getToolCopy(tool.id as ToolId, t);
 

@@ -1,60 +1,45 @@
-"use client";
-
 import { Suspense } from "react";
-import { notFound, useParams } from "next/navigation";
-import { ToolSidebar } from "@/components/layout/ToolSidebar";
-import { QrTool } from "@/tools/qr/QrTool";
-import { ImageConverterTool } from "@/tools/image-converter/ImageConverterTool";
-import { ImageResizerTool } from "@/tools/image-resizer/ImageResizerTool";
-import { PdfToolsWorkspace } from "@/tools/pdf-tools";
-import { JsonTool } from "@/tools/json/JsonTool";
-import { Base64Tool } from "@/tools/base64/Base64Tool";
-import { TextTool } from "@/tools/text/TextTool";
-import { PasswordTool } from "@/tools/password/PasswordTool";
-import { TOOLS, type ToolId } from "@/tools/registry";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ToolWorkspaceClient } from "@/components/tools/ToolWorkspaceClient";
+import { DICTIONARIES } from "@/i18n/dictionaries";
+import { getToolCopy, isToolId, TOOLS } from "@/tools/registry";
 
-function ToolWorkspaceContent() {
-    const params = useParams<{ tool?: string }>();
-    const toolParam = params?.tool as ToolId | undefined;
-    const isValidTool = TOOLS.some((item) => item.id === toolParam);
+interface ToolDetailPageProps {
+    params: Promise<{ tool: string }>;
+}
 
-    if (!isValidTool) {
+export function generateStaticParams() {
+    return TOOLS.map((tool) => ({ tool: tool.id }));
+}
+
+export async function generateMetadata({
+    params,
+}: ToolDetailPageProps): Promise<Metadata> {
+    const { tool } = await params;
+    if (!isToolId(tool)) {
+        return {};
+    }
+    const copy = getToolCopy(tool, DICTIONARIES.vi);
+    return {
+        title: copy.name,
+        description: copy.cardDesc,
+    };
+}
+
+async function ToolDetailContent({ params }: ToolDetailPageProps) {
+    const { tool } = await params;
+    if (!isToolId(tool)) {
         notFound();
     }
 
-    function renderTool() {
-        switch (toolParam) {
-            case "qr":
-                return <QrTool />;
-            case "image-converter":
-                return <ImageConverterTool />;
-            case "image-resizer":
-                return <ImageResizerTool />;
-            case "pdf-tools":
-                return <PdfToolsWorkspace />;
-            case "json":
-                return <JsonTool />;
-            case "base64":
-                return <Base64Tool />;
-            case "text":
-                return <TextTool />;
-            case "password":
-                return <PasswordTool />;
-        }
-    }
-
-    return (
-        <div className="rp-container w-full max-w-full overflow-x-clip">
-            <ToolSidebar />
-            <main className="rp-main w-full min-w-0 max-w-full">{renderTool()}</main>
-        </div>
-    );
+    return <ToolWorkspaceClient toolId={tool} />;
 }
 
-export default function ToolDetailPage() {
+export default function ToolDetailPage({ params }: ToolDetailPageProps) {
     return (
         <Suspense fallback={<div className="rp-container"><main className="rp-main" /></div>}>
-            <ToolWorkspaceContent />
+            <ToolDetailContent params={params} />
         </Suspense>
     );
 }

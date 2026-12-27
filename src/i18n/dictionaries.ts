@@ -21,7 +21,7 @@ export const DICTIONARIES = {
             titleLine2: "chạy thẳng trên",
             titleAccent: "trình duyệt.",
             subtitle:
-                "Tạo mã QR, đổi định dạng ảnh và resize tức thì ngay trên thiết bị của bạn. Không tài khoản, không upload, không lưu vết.",
+                "Tạo mã QR, xử lý ảnh & PDF, định dạng JSON, Base64, văn bản và mật khẩu ngay trên thiết bị của bạn. Không tài khoản, không upload.",
             ctaPrimary: "Mở tủ đồ nghề →",
             ctaSecondary: "Giới thiệu VuBox",
             cardsEyebrow: "Tiện ích hiện có",
@@ -29,7 +29,7 @@ export const DICTIONARIES = {
         about: {
             eyebrow: "Giới thiệu · VuBox",
             title: "Xưởng công cụ chạy 100% trên trình duyệt.",
-            lead: "VuBox được làm để giải quyết nhanh các tác vụ hằng ngày như tạo mã QR, đổi định dạng ảnh hay resize ảnh mà không cần đăng nhập hay tải file lên máy chủ.",
+            lead: "VuBox được làm để giải quyết nhanh các tác vụ hằng ngày với ảnh, PDF, mã QR, JSON, Base64, văn bản và mật khẩu mà không cần đăng nhập hay tải file lên máy chủ.",
             card1Eyebrow: "01 · Quyền riêng tư",
             card1Title: "Zero Upload · Zero Database",
             card1Copy: "Mọi tệp tin và dữ liệu chỉ nằm trong bộ nhớ trình duyệt của bạn. Đóng tab là xong, không lưu vết trên server.",
@@ -48,6 +48,17 @@ export const DICTIONARIES = {
             openTool: "Mở công cụ →",
             soonBadge: "Sắp có",
             sidebarTitle: "Công cụ",
+            searchLabel: "Tìm kiếm công cụ",
+            searchPlaceholder: "Tìm theo tên hoặc tác vụ (ví dụ: PDF, WebP, JSON...)",
+            allCategories: "Tất cả",
+            emptySearch: "Không tìm thấy công cụ phù hợp.",
+            resultCount: "Hiển thị {count} / {total} công cụ",
+            categories: {
+                media: "Ảnh & Media",
+                documents: "Tài liệu & QR",
+                developer: "Lập trình viên",
+                "text-security": "Văn bản & Bảo mật",
+            },
         },
         tools: {
             qr: {
@@ -463,7 +474,7 @@ export const DICTIONARIES = {
             titleLine2: "running right in your",
             titleAccent: "browser.",
             subtitle:
-                "Generate QR codes, convert formats, and resize images locally on your device. No accounts, no uploads, zero trace.",
+                "Generate QR codes, process images & PDFs, format JSON, Base64, text, and passwords locally on your device. No accounts, no uploads.",
             ctaPrimary: "Open toolbox →",
             ctaSecondary: "About VuBox",
             cardsEyebrow: "Available utilities",
@@ -471,7 +482,7 @@ export const DICTIONARIES = {
         about: {
             eyebrow: "About · VuBox",
             title: "A tool workshop running 100% in your browser.",
-            lead: "VuBox is built to handle everyday file tasks like generating QR codes, converting image formats, or resizing images without sign-ups or server uploads.",
+            lead: "VuBox is built to handle everyday tasks across images, PDFs, QR codes, JSON, Base64, text, and passwords without sign-ups or server uploads.",
             card1Eyebrow: "01 · Privacy",
             card1Title: "Zero Upload · Zero Database",
             card1Copy: "All files stay inside your browser's local memory. Close the tab and nothing remains on any server.",
@@ -490,6 +501,17 @@ export const DICTIONARIES = {
             openTool: "Open tool →",
             soonBadge: "Soon",
             sidebarTitle: "Tools",
+            searchLabel: "Search tools",
+            searchPlaceholder: "Search by name or task (e.g. PDF, WebP, JSON...)",
+            allCategories: "All",
+            emptySearch: "No matching tools found.",
+            resultCount: "Showing {count} of {total} tools",
+            categories: {
+                media: "Images & Media",
+                documents: "Docs & QR",
+                developer: "Developer",
+                "text-security": "Text & Security",
+            },
         },
         tools: {
             qr: {

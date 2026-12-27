@@ -102,10 +102,10 @@ function useNavItems() {
     const isDashboard = pathname.startsWith("/tools/");
 
     const items = [
-        { href: "/", label: t.nav.home, active: pathname === "/" },
-        { href: "/about", label: t.nav.about, active: pathname === "/about" },
-        { href: "/tools", label: t.nav.tools, active: isToolsHub },
-        { href: "/tools/qr", label: t.nav.dashboard, active: isDashboard },
+        { id: "home", href: "/", label: t.nav.home, active: pathname === "/" },
+        { id: "about", href: "/about", label: t.nav.about, active: pathname === "/about" },
+        { id: "tools", href: "/tools", label: t.nav.tools, active: isToolsHub },
+        { id: "dashboard", href: "/tools", label: t.nav.dashboard, active: isDashboard },
     ];
 
     return { items, isDashboard };
@@ -125,7 +125,7 @@ function CenterNavPill() {
         >
             {items.map((item) => (
                 <Link
-                    key={item.href}
+                    key={item.id}
                     href={item.href}
                     style={{
                         backgroundColor: item.active ? "var(--color-ember-orange)" : "transparent",
@@ -255,7 +255,7 @@ function TopNavInner() {
                     <nav aria-label="Mobile Primary" className="flex flex-col gap-1.5">
                         {items.map((item) => (
                             <Link
-                                key={item.href}
+                                key={item.id}
                                 href={item.href}
                                 onClick={() => setOpenPath(null)}
                                 style={{

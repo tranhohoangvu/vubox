@@ -15,19 +15,27 @@ export function VuBoxMark({
             className={className}
         >
             <rect
-                x="3"
-                y="4"
-                width="18"
-                height="16"
-                rx="5"
-                fill="#ff764c"
+                x="2.5"
+                y="3.5"
+                width="19"
+                height="17"
+                rx="4"
+                fill="var(--accent)"
+                stroke="var(--line-strong)"
+                strokeWidth="1.5"
             />
             <path
-                d="M8.2 9.5L12 15.2L15.8 9.5"
-                stroke="#ffffff"
+                d="M8 9.5 12 15.2 16 9.5"
+                stroke="var(--accent-ink)"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+            />
+            <path
+                d="M17.5 3.5v3.2M16 5.1h3"
+                stroke="var(--line-strong)"
+                strokeWidth="1.4"
+                strokeLinecap="round"
             />
         </svg>
     );

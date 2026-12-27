@@ -20,7 +20,7 @@ export function ResultPanel({
     children,
 }: ResultPanelProps) {
     return (
-        <div className={`rp-card-coral rp-result-sticky ${className}`.trim()}>
+        <div className={`rp-result ${className}`.trim()}>
             <div className="rp-result-head">
                 <span className="rp-result-title">{title}</span>
                 {meta != null && <span className="rp-result-meta">{meta}</span>}
@@ -29,7 +29,7 @@ export function ResultPanel({
             {children}
 
             {error && (
-                <p role="alert" className="rp-alert mt-3 text-center text-xs font-medium">
+                <p role="alert" className="rp-alert text-xs font-medium">
                     {error}
                 </p>
             )}

@@ -8,91 +8,14 @@ import { VuBoxMark } from "@/components/layout/VuBoxMark";
 import { ToolIcon } from "@/components/tools/ToolIcon";
 import { TOOLS, getToolCopy } from "@/tools/registry";
 import { useRecentTools } from "@/lib/recent-tools";
-
-function SunIcon() {
-    return (
-        <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-        >
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-        </svg>
-    );
-}
-
-function MoonIcon() {
-    return (
-        <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-        >
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-        </svg>
-    );
-}
-
-function HamburgerIcon({ open }: { open: boolean }) {
-    return (
-        <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-        >
-            {open ? (
-                <>
-                    <path d="M18 6 6 18" />
-                    <path d="m6 6 12 12" />
-                </>
-            ) : (
-                <>
-                    <path d="M4 7h16" />
-                    <path d="M4 12h16" />
-                    <path d="M4 17h16" />
-                </>
-            )}
-        </svg>
-    );
-}
-
-function ClockIcon() {
-    return (
-        <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-        >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-        </svg>
-    );
-}
+import {
+    ChevronRightIcon,
+    ClockIcon,
+    CloseIcon,
+    MenuIcon,
+    MoonIcon,
+    SunIcon,
+} from "@/components/icons";
 
 function RecentToolsMenu() {
     const { t } = useApp();
@@ -134,7 +57,7 @@ function RecentToolsMenu() {
     if (recentTools.length === 0) return null;
 
     return (
-        <div ref={wrapRef} className="relative hidden sm:block">
+        <div ref={wrapRef} className="rp-recent-wrap">
             <button
                 type="button"
                 onClick={() => setMenuPath(open ? null : pathname)}
@@ -142,20 +65,16 @@ function RecentToolsMenu() {
                 aria-expanded={open}
                 aria-label={t.nav.recentTools}
                 title={t.nav.recentTools}
-                className="rp-pill-badge !p-2 cursor-pointer"
+                className="rp-nav-btn cursor-pointer"
             >
-                <ClockIcon />
+                <ClockIcon size={16} />
             </button>
 
             {open && (
                 <div
                     role="menu"
                     aria-label={t.nav.recentTools}
-                    style={{
-                        backgroundColor: "var(--color-pure-white)",
-                        borderColor: "var(--color-sand)",
-                    }}
-                    className="rp-recent-menu absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-2xl border p-1.5 shadow-lg"
+                    className="rp-recent-menu"
                 >
                     <div className="rp-recent-menu-head">{t.nav.recentTools}</div>
                     {recentTools.map((tool) => (
@@ -197,28 +116,17 @@ function useNavItems() {
     return { items, isDashboard };
 }
 
-function CenterNavPill() {
+function PrimaryNav() {
     const { items } = useNavItems();
 
     return (
-        <nav
-            aria-label="Primary"
-            style={{
-                backgroundColor: "var(--color-card-soft)",
-                borderColor: "var(--color-sand)",
-            }}
-            className="inline-flex items-center gap-1 rounded-full border p-1 max-w-full overflow-x-auto"
-        >
+        <nav aria-label="Primary" className="rp-nav-links">
             {items.map((item) => (
                 <Link
                     key={item.id}
                     href={item.href}
-                    style={{
-                        backgroundColor: item.active ? "var(--color-ember-orange)" : "transparent",
-                        color: item.active ? "var(--color-on-accent)" : "var(--color-pewter)",
-                    }}
-                    className={`px-3.5 py-1.5 rounded-full text-[13px] whitespace-nowrap shrink-0 transition ${item.active ? "font-semibold" : "font-medium hover:opacity-80"
-                        }`}
+                    aria-current={item.active ? "page" : undefined}
+                    className={`rp-nav-link${item.active ? " is-active" : ""}`}
                 >
                     {item.label}
                 </Link>
@@ -238,13 +146,15 @@ function RightActions({
     const themeLabel = theme === "dark" ? t.nav.themeLight : t.nav.themeDark;
 
     return (
-        <div className="flex items-center justify-end gap-2">
+        <div className="rp-nav-actions">
             <RecentToolsMenu />
 
             <button
                 type="button"
                 onClick={toggleLocale}
-                className="rp-pill-badge cursor-pointer"
+                aria-label={t.nav.switchLocale}
+                title={t.nav.switchLocale}
+                className="rp-nav-btn is-locale cursor-pointer"
             >
                 {locale.toUpperCase()}
             </button>
@@ -254,23 +164,22 @@ function RightActions({
                 onClick={toggleTheme}
                 aria-label={themeLabel}
                 title={themeLabel}
-                className="rp-pill-badge !p-2 cursor-pointer"
+                className="rp-nav-btn cursor-pointer"
             >
-                {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+                {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>
 
             {onToggleMobile && (
-                <div className="sm:hidden">
-                    <button
-                        type="button"
-                        onClick={onToggleMobile}
-                        aria-label="Menu"
-                        aria-expanded={Boolean(mobileOpen)}
-                        className="rp-pill-badge !p-2 cursor-pointer"
-                    >
-                        <HamburgerIcon open={Boolean(mobileOpen)} />
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    onClick={onToggleMobile}
+                    aria-label={mobileOpen ? t.nav.closeMenu : t.nav.menu}
+                    aria-controls="mobile-nav-panel"
+                    aria-expanded={Boolean(mobileOpen)}
+                    className="rp-nav-btn rp-mobile-toggle cursor-pointer"
+                >
+                    {mobileOpen ? <CloseIcon size={17} /> : <MenuIcon size={17} />}
+                </button>
             )}
         </div>
     );
@@ -312,55 +221,37 @@ function TopNavInner() {
     }, [mobileOpen]);
 
     return (
-        <div ref={headerWrapRef} className="relative">
-            <div
-                className={`rp-nav-inner ${isDashboard ? "is-fluid" : ""} flex sm:grid sm:grid-cols-[1fr_auto_1fr] items-center justify-between min-w-0`}
-            >
+        <div ref={headerWrapRef} className="rp-nav-wrap">
+            <div className={`rp-nav-inner${isDashboard ? " is-fluid" : ""}`}>
                 <div className="flex items-center min-w-0">
-                    <Link href="/" className="rp-brand whitespace-nowrap">
-                        <VuBoxMark size={34} />
+                    <Link href="/" className="rp-brand">
+                        <VuBoxMark size={30} />
                         <span>VuBox</span>
                     </Link>
                 </div>
 
-                <div className="hidden sm:flex justify-center min-w-0">
-                    <CenterNavPill />
+                <div className="rp-nav-center">
+                    <PrimaryNav />
                 </div>
 
-                <div className="flex justify-end shrink-0">
-                    <RightActions
-                        mobileOpen={mobileOpen}
-                        onToggleMobile={() =>
-                            setOpenPath((prev) => (prev === pathname ? null : pathname))
-                        }
-                    />
-                </div>
+                <RightActions
+                    mobileOpen={mobileOpen}
+                    onToggleMobile={() =>
+                        setOpenPath((prev) => (prev === pathname ? null : pathname))
+                    }
+                />
             </div>
 
             {mobileOpen && (
-                <div
-                    style={{
-                        backgroundColor: "var(--color-pure-white)",
-                        borderColor: "var(--color-sand)",
-                    }}
-                    className="sm:hidden border-t px-4 py-3 shadow-lg"
-                >
-                    <nav aria-label="Mobile Primary" className="flex flex-col gap-1.5">
+                <div id="mobile-nav-panel" className="rp-mobile-panel">
+                    <nav aria-label="Mobile Primary" className="rp-mobile-nav">
                         {items.map((item) => (
                             <Link
                                 key={item.id}
                                 href={item.href}
                                 onClick={() => setOpenPath(null)}
-                                style={{
-                                    backgroundColor: item.active
-                                        ? "var(--color-ember-orange)"
-                                        : "transparent",
-                                    color: item.active ? "var(--color-on-accent)" : "var(--color-ink-black)",
-                                }}
-                                className={`px-3.5 py-2.5 rounded-2xl text-sm transition ${item.active
-                                    ? "font-semibold"
-                                    : "font-medium hover:bg-[var(--color-warm-canvas)]"
-                                    }`}
+                                aria-current={item.active ? "page" : undefined}
+                                className={`rp-mobile-link${item.active ? " is-active" : ""}`}
                             >
                                 {item.label}
                             </Link>
@@ -368,14 +259,8 @@ function TopNavInner() {
                     </nav>
 
                     {recentTools.length > 0 && (
-                        <div
-                            style={{ borderColor: "var(--color-sand)" }}
-                            className="mt-3 border-t pt-3"
-                        >
-                            <div
-                                style={{ color: "var(--color-warm-gray)" }}
-                                className="px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider"
-                            >
+                        <div className="rp-mobile-section">
+                            <div className="rp-mobile-section-title">
                                 {t.nav.recentTools}
                             </div>
                             <div className="flex flex-col gap-1">
@@ -384,10 +269,7 @@ function TopNavInner() {
                                         key={tool.id}
                                         href={tool.href}
                                         onClick={() => setOpenPath(null)}
-                                        style={{
-                                            color: "var(--color-ink-black)",
-                                        }}
-                                        className="flex items-center gap-2.5 rounded-2xl px-3.5 py-2 text-sm font-medium transition hover:bg-[var(--color-warm-canvas)]"
+                                        className="rp-mobile-recent-link"
                                     >
                                         <ToolIcon name={tool.icon} size={16} />
                                         <span className="min-w-0 truncate">
@@ -398,6 +280,15 @@ function TopNavInner() {
                             </div>
                         </div>
                     )}
+
+                    <Link
+                        href="/tools"
+                        onClick={() => setOpenPath(null)}
+                        className="rp-mobile-all"
+                    >
+                        <span>{t.footer.allTools}</span>
+                        <ChevronRightIcon size={16} />
+                    </Link>
                 </div>
             )}
         </div>
@@ -414,12 +305,14 @@ export function TopNav() {
             </a>
             <Suspense
                 fallback={
-                    <div className="rp-nav-inner flex items-center justify-between min-w-0">
-                        <Link href="/" className="rp-brand whitespace-nowrap">
-                            <VuBoxMark size={34} />
-                            <span>VuBox</span>
-                        </Link>
-                        <div className="hidden sm:block h-8" />
+                    <div className="rp-nav-inner">
+                        <div className="flex items-center min-w-0">
+                            <Link href="/" className="rp-brand">
+                                <VuBoxMark size={30} />
+                                <span>VuBox</span>
+                            </Link>
+                        </div>
+                        <div className="rp-nav-center" />
                         <RightActions />
                     </div>
                 }

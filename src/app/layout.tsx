@@ -1,14 +1,32 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import {
+  Be_Vietnam_Pro,
+  Bricolage_Grotesque,
+  JetBrains_Mono,
+} from "next/font/google";
 import { AppProviders } from "@/context/AppProviders";
 import { TopNav } from "@/components/layout/TopNav";
 import { Footer } from "@/components/layout/Footer";
 import "./globals.css";
 
-const inter = Inter({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600"],
-  variable: "--font-inter",
+  weight: "variable",
+  variable: "--font-bricolage",
+  display: "swap",
+});
+
+const beVietnam = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-vietnam",
+  display: "swap",
+});
+
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin", "vietnamese"],
+  weight: "variable",
+  variable: "--font-jetbrains",
   display: "swap",
 });
 
@@ -27,12 +45,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={inter.variable} suppressHydrationWarning>
+    <html
+      lang="vi"
+      className={`${bricolage.variable} ${beVietnam.variable} ${jetbrains.variable}`}
+      suppressHydrationWarning
+    >
       <body suppressHydrationWarning>
         <AppProviders>
           <div className="rp-page">
             <TopNav />
-            <div id="main-content" tabIndex={-1} className="flex-1 flex flex-col outline-none">
+            <div id="main-content" tabIndex={-1} className="rp-main-region">
               {children}
             </div>
             <Footer />

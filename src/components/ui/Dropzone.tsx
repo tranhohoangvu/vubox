@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, DragEvent, ReactNode, RefObject, useRef, useState } from "react";
+import { UploadIcon } from "@/components/icons";
 
 interface DropzoneProps {
     accept?: string;
@@ -55,6 +56,7 @@ export function Dropzone({
             onDrop={handleDrop}
             className={`rp-dropzone ${isDragging ? "is-dragging" : ""} ${className}`.trim()}
         >
+            <UploadIcon size={20} className="rp-dropzone-icon" />
             {children}
             <input
                 ref={resolvedInputRef}

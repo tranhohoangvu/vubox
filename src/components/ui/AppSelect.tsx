@@ -1,6 +1,7 @@
 "use client";
 
 import { KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { CheckIcon, ChevronDownIcon } from "@/components/icons";
 
 export interface AppSelectOption {
     value: string;
@@ -273,20 +274,7 @@ export function AppSelect({
                             : selected.label
                         : placeholder}
                 </span>
-                <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="rp-select-caret"
-                >
-                    <path d="m6 9 6 6 6-6" />
-                </svg>
+                <ChevronDownIcon size={16} className="rp-select-caret" />
             </button>
 
             {open && (
@@ -319,16 +307,13 @@ export function AppSelect({
                                 <span className="rp-select-option-label">
                                     {opt.label}
                                     {opt.sublabel ? (
-                                        <span
-                                            style={{ color: "var(--color-pewter)" }}
-                                            className="block text-[11.5px] font-normal mt-0.5"
-                                        >
+                                        <span className="rp-select-option-sub">
                                             {opt.sublabel}
                                         </span>
                                     ) : null}
                                 </span>
                                 {isSelected && (
-                                    <span className="shrink-0 text-xs font-semibold">✓</span>
+                                    <CheckIcon size={15} className="rp-select-check" />
                                 )}
                             </button>
                         );

@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { PdfPageThumbnail } from "./engine";
+
+const FOCUSABLE_SELECTOR =
+    'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface PdfZoomModalProps {
     thumb: PdfPageThumbnail;
@@ -29,6 +32,21 @@ export function PdfZoomModal({
     onChangeScale,
     onToggleSelect,
 }: PdfZoomModalProps) {
+    const dialogRef = useRef<HTMLDivElement | null>(null);
+    const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+    useEffect(() => {
+        const prevFocused =
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+        closeBtnRef.current?.focus();
+
+        return () => {
+            prevFocused?.focus();
+        };
+    }, []);
+
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
@@ -39,6 +57,25 @@ export function PdfZoomModal({
             } else if (e.key === "ArrowRight") {
                 e.preventDefault();
                 onStep(1);
+            } else if (e.key === "Tab" && dialogRef.current) {
+                const focusables = Array.from(
+                    dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+                );
+                if (focusables.length === 0) return;
+
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                const active = document.activeElement as HTMLElement | null;
+
+                if (e.shiftKey) {
+                    if (!active || active === first || !dialogRef.current.contains(active)) {
+                        e.preventDefault();
+                        last.focus();
+                    }
+                } else if (!active || active === last || !dialogRef.current.contains(active)) {
+                    e.preventDefault();
+                    first.focus();
+                }
             }
         };
 
@@ -60,6 +97,7 @@ export function PdfZoomModal({
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4"
         >
             <div
+                ref={dialogRef}
                 onClick={(e) => e.stopPropagation()}
                 style={{
                     backgroundColor: "var(--color-pure-white)",
@@ -81,6 +119,7 @@ export function PdfZoomModal({
                         </span>
                     </div>
                     <button
+                        ref={closeBtnRef}
                         type="button"
                         onClick={onClose}
                         className="rp-chip !py-1.5 !px-3.5 !text-xs"

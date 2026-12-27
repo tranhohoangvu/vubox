@@ -57,6 +57,18 @@ export function TextTool() {
 
     const displayOutput = transformedText || sourceText;
 
+    function handleDownload() {
+        if (!displayOutput) return;
+        const blob = new Blob([displayOutput], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = activeAction === "slug" ? "vubox-slug.txt" : "vubox-text.txt";
+        a.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        flashNotice(tx.downloadedNotice);
+    }
+
     return (
         <div>
             <div className="rp-eyebrow">{tx.eyebrow}</div>
@@ -177,14 +189,24 @@ export function TextTool() {
                         )}
                     </div>
 
-                    <button
-                        type="button"
-                        disabled={!displayOutput}
-                        onClick={handleCopyResult}
-                        className="rp-btn-primary w-full"
-                    >
-                        {tx.copyBtn}
-                    </button>
+                    <div className="rp-btn-row">
+                        <button
+                            type="button"
+                            disabled={!displayOutput}
+                            onClick={handleCopyResult}
+                            className="rp-btn-primary"
+                        >
+                            {tx.copyBtn}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={!displayOutput}
+                            onClick={handleDownload}
+                            className="rp-btn-outline"
+                        >
+                            {tx.downloadBtn}
+                        </button>
+                    </div>
 
                     {notice && (
                         <p

@@ -258,8 +258,13 @@ function TopNavInner() {
 }
 
 export function TopNav() {
+    const { t } = useApp();
+
     return (
         <header className="rp-nav">
+            <a href="#main-content" className="rp-skip-link">
+                {t.nav.skipToMain}
+            </a>
             <Suspense
                 fallback={
                     <div className="rp-nav-inner flex items-center justify-between min-w-0">

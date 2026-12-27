@@ -31,11 +31,13 @@ export function QrTool() {
     const [ssid, setSsid] = useState("");
     const [wifiPassword, setWifiPassword] = useState("");
     const [encryption, setEncryption] = useState<WifiEncryption>("WPA");
+    const [wifiHidden, setWifiHidden] = useState(false);
 
     const [fgColor, setFgColor] = useState("#0e0e0f");
     const [bgColor, setBgColor] = useState("#ffffff");
     const [size, setSize] = useState<number>(512);
     const [notice, setNotice] = useState("");
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     const [qrData, setQrData] = useState<{
         formattedValue: string;
@@ -50,20 +52,37 @@ export function QrTool() {
 
     useEffect(() => {
         let active = true;
-        generateQrOutputs({
-            mode,
-            rawValue: input,
-            wifi: { ssid, password: wifiPassword, encryption },
-            fgColor,
-            bgColor,
-            size,
-        }).then((res) => {
-            if (active) setQrData(res);
-        });
+        const timer = window.setTimeout(() => {
+            generateQrOutputs({
+                mode,
+                rawValue: input,
+                wifi: {
+                    ssid,
+                    password: wifiPassword,
+                    encryption,
+                    hidden: wifiHidden,
+                },
+                fgColor,
+                bgColor,
+                size,
+            })
+                .then((res) => {
+                    if (!active) return;
+                    setQrData(res);
+                    setErrorMsg(null);
+                })
+                .catch(() => {
+                    if (!active) return;
+                    setQrData(null);
+                    setErrorMsg(q.generateError);
+                });
+        }, 120);
+
         return () => {
             active = false;
+            window.clearTimeout(timer);
         };
-    }, [mode, input, ssid, wifiPassword, encryption, fgColor, bgColor, size]);
+    }, [mode, input, ssid, wifiPassword, encryption, wifiHidden, fgColor, bgColor, size, q.generateError]);
 
     function flashNotice(msg: string) {
         setNotice(msg);
@@ -193,6 +212,22 @@ export function QrTool() {
                                     </div>
                                 )}
                             </div>
+
+                            <label
+                                htmlFor="qr-wifi-hidden"
+                                style={{ color: "var(--color-charcoal)" }}
+                                className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none"
+                            >
+                                <input
+                                    id="qr-wifi-hidden"
+                                    type="checkbox"
+                                    checked={wifiHidden}
+                                    onChange={(e) => setWifiHidden(e.target.checked)}
+                                    className="h-4 w-4 rounded cursor-pointer"
+                                    style={{ accentColor: "var(--color-ember-orange)" }}
+                                />
+                                <span>{q.hiddenNetworkLabel}</span>
+                            </label>
                         </div>
                     ) : (
                         <div>
@@ -414,6 +449,16 @@ export function QrTool() {
                             {q.copyImage}
                         </button>
                     </div>
+
+                    {errorMsg && (
+                        <p
+                            role="alert"
+                            style={{ color: "var(--color-burnt-rust)" }}
+                            className="mt-3 text-center text-xs font-medium"
+                        >
+                            {errorMsg}
+                        </p>
+                    )}
 
                     {notice && (
                         <p

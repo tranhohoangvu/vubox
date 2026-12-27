@@ -32,7 +32,9 @@ export default function RootLayout({
         <AppProviders>
           <div className="rp-page">
             <TopNav />
-            {children}
+            <div id="main-content" tabIndex={-1} className="flex-1 flex flex-col outline-none">
+              {children}
+            </div>
             <Footer />
           </div>
         </AppProviders>

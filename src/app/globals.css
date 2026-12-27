@@ -641,17 +641,6 @@ svg {
   color: var(--muted);
 }
 
-.rp-footer-base-inner {
-  width: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 14px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 24px;
-}
-
 /* --------------------------------------------------------------------------
    4. Tool workspace shell & sidebar
    -------------------------------------------------------------------------- */
@@ -2846,21 +2835,6 @@ svg {
   color: var(--ink-2);
 }
 
-.rp-trust {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 14px 0 0;
-  font-family: var(--font-code);
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.rp-trust svg {
-  color: var(--success);
-  flex-shrink: 0;
-}
-
 .rp-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -3863,31 +3837,6 @@ svg {
   min-width: 0;
 }
 
-.rp-format-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
-  align-items: end;
-}
-
-.rp-qr-preview {
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background-color: var(--surface);
-  background-image:
-    linear-gradient(45deg, var(--surface-2) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--surface-2) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--surface-2) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--surface-2) 75%);
-  background-size: 16px 16px;
-  background-position:
-    0 0,
-    0 8px,
-    8px -8px,
-    -8px 0;
-}
-
 .rp-color-group {
   padding-left: 14px;
   border-left: 1px solid var(--line);
@@ -4271,13 +4220,6 @@ svg {
   text-align: center;
 }
 
-.rp-modal-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
 /* Landing flow title utility (prevents orphan sections from collapsing) */
 
 .lp-flow-visual > * {
@@ -4631,8 +4573,7 @@ svg {
   }
 
   .rp-check-grid,
-  .rp-num-inputs,
-  .rp-format-row {
+  .rp-num-inputs {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -4651,14 +4592,6 @@ svg {
 
   .rp-modal-hint {
     display: none;
-  }
-
-  .rp-modal-actions {
-    width: 100%;
-  }
-
-  .rp-modal-actions > * {
-    flex: 1 1 auto;
   }
 
   .rp-footer-inner {
@@ -4726,6 +4659,7 @@ svg {
   }
 
   .rp-btn-primary:hover:not(:disabled),
+  .rp-tool-btn:hover .rp-tool-chevron,
   .lp-bench-btn.is-primary:hover,
   .lp-quick-link:hover,
   .lp-index-row:hover .lp-index-arrow,

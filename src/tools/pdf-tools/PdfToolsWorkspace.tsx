@@ -17,6 +17,7 @@ import {
     splitPdfIntoPages,
     type PdfMode,
     type PdfOutputItem,
+    type PdfPageRotationMap,
     type PdfPageThumbnail,
 } from "./engine";
 import { PdfMergeList, type MergeFileEntry } from "./PdfMergeList";
@@ -44,6 +45,7 @@ export function PdfToolsWorkspace() {
     const [isRenderingThumbs, setIsRenderingThumbs] = useState(false);
 
     const [pageOrder, setPageOrder] = useState<number[]>([]);
+    const [pageRotations, setPageRotations] = useState<PdfPageRotationMap>({});
     const [selectedPages, setSelectedPages] = useState<number[]>([]);
     const [rangeInput, setRangeInput] = useState("1");
     const [breakAfterPositions, setBreakAfterPositions] = useState<number[]>([]);
@@ -110,6 +112,7 @@ export function PdfToolsWorkspace() {
         setResults([]);
         setSelectedResultId(null);
         setThumbnails([]);
+        setPageRotations({});
         setBreakAfterPositions([]);
         setZoomPosition(null);
 
@@ -139,6 +142,7 @@ export function PdfToolsWorkspace() {
             setSingleFile(null);
             setSinglePageCount(0);
             setPageOrder([]);
+            setPageRotations({});
             setThumbnails([]);
             setIsRenderingThumbs(false);
             setErrorMessage(w.invalidPdfError);
@@ -195,13 +199,16 @@ export function PdfToolsWorkspace() {
     const handleRangeInputChange = (val: string) => {
         setRangeInput(val);
         if (singlePageCount > 0) {
-            const parsed = parsePageSelection(val, singlePageCount).sort((a, b) => a - b);
+            const activeSet = new Set(pageOrder);
+            const parsed = parsePageSelection(val, singlePageCount)
+                .filter((idx) => activeSet.has(idx))
+                .sort((a, b) => a - b);
             setSelectedPages(parsed);
         }
     };
 
     const handleSelectAllPages = () => {
-        const all = Array.from({ length: singlePageCount }, (_, i) => i);
+        const all = [...pageOrder].sort((a, b) => a - b);
         setSelectedPages(all);
         setRangeInput(formatPagesToRanges(all));
     };
@@ -225,7 +232,35 @@ export function PdfToolsWorkspace() {
     };
 
     const handleResetPageOrder = () => {
-        setPageOrder(Array.from({ length: singlePageCount }, (_, i) => i));
+        setPageOrder((prev) => [...prev].sort((a, b) => a - b));
+        setBreakAfterPositions([]);
+    };
+
+    const handleRotatePage = (pageIndex: number) => {
+        setPageRotations((prev) => ({
+            ...prev,
+            [pageIndex]: ((prev[pageIndex] ?? 0) + 90) % 360,
+        }));
+    };
+
+    const handleDeletePage = (pageIndex: number) => {
+        if (pageOrder.length <= 1) return;
+        setPageOrder((prev) => prev.filter((idx) => idx !== pageIndex));
+        const nextSelected = selectedPages.filter((idx) => idx !== pageIndex);
+        setSelectedPages(nextSelected);
+        setRangeInput(formatPagesToRanges(nextSelected));
+        setBreakAfterPositions([]);
+        setStatusMessage(null);
+        setErrorMessage(null);
+    };
+
+    const handleRestoreDeletedPages = () => {
+        const activeSet = new Set(pageOrder);
+        const missing = Array.from({ length: singlePageCount }, (_, i) => i).filter(
+            (idx) => !activeSet.has(idx)
+        );
+        if (missing.length === 0) return;
+        setPageOrder((prev) => [...prev, ...missing].sort((a, b) => a - b));
         setBreakAfterPositions([]);
     };
 
@@ -268,6 +303,7 @@ export function PdfToolsWorkspace() {
         setSingleFile(null);
         setSinglePageCount(0);
         setPageOrder([]);
+        setPageRotations({});
         setThumbnails([]);
         setIsRenderingThumbs(false);
         setSelectedPages([]);
@@ -298,7 +334,12 @@ export function PdfToolsWorkspace() {
                     setErrorMessage(w.emptyRangeError);
                     return;
                 }
-                const out = await cutPdfPages(singleFile, indices, pageOrder);
+                const out = await cutPdfPages(
+                    singleFile,
+                    indices,
+                    pageOrder,
+                    pageRotations
+                );
                 if (!out) {
                     setErrorMessage(w.emptyRangeError);
                     return;
@@ -310,8 +351,15 @@ export function PdfToolsWorkspace() {
                 if (!singleFile) return;
 
                 if (breakAfterPositions.length > 0) {
-                    const orderedOriginalIndices = breakAfterPositions.map((pos) => pageOrder[pos]);
-                    const items = await splitPdfByBreakPoints(singleFile, orderedOriginalIndices);
+                    const orderedOriginalIndices = breakAfterPositions
+                        .filter((pos) => pos >= 0 && pos < pageOrder.length - 1)
+                        .map((pos) => pageOrder[pos]);
+                    const items = await splitPdfByBreakPoints(
+                        singleFile,
+                        orderedOriginalIndices,
+                        pageOrder,
+                        pageRotations
+                    );
                     setResults(items);
                     setSelectedResultId(items[0]?.id ?? null);
                     setStatusMessage(w.splitDoneNotice.replace("{count}", String(items.length)));
@@ -319,7 +367,12 @@ export function PdfToolsWorkspace() {
                     const parsed = rangeInput.trim()
                         ? parsePageSelection(rangeInput, singlePageCount)
                         : undefined;
-                    const items = await splitPdfIntoPages(singleFile, parsed, pageOrder);
+                    const items = await splitPdfIntoPages(
+                        singleFile,
+                        parsed,
+                        pageOrder,
+                        pageRotations
+                    );
                     if (items.length === 0) {
                         setErrorMessage(w.emptyRangeError);
                         return;
@@ -381,12 +434,15 @@ export function PdfToolsWorkspace() {
         .map((origIdx) => thumbMap.get(origIdx))
         .filter((item): item is PdfPageThumbnail => Boolean(item));
 
-    const hasCustomOrder = pageOrder.some((origIdx, pos) => origIdx !== pos);
+    const defaultActiveOrder = [...pageOrder].sort((a, b) => a - b);
+    const hasCustomOrder = pageOrder.some((origIdx, pos) => origIdx !== defaultActiveOrder[pos]);
+    const deletedCount = Math.max(0, singlePageCount - pageOrder.length);
     const zoomedThumb =
         zoomPosition !== null && pageOrder[zoomPosition] !== undefined
             ? thumbMap.get(pageOrder[zoomPosition]) ?? null
             : null;
     const isZoomedChecked = zoomedThumb ? selectedPages.includes(zoomedThumb.pageIndex) : false;
+    const zoomedRotation = zoomedThumb ? pageRotations[zoomedThumb.pageIndex] ?? 0 : 0;
 
     return (
         <div>
@@ -610,7 +666,9 @@ export function PdfToolsWorkspace() {
                     mode={mode}
                     orderedThumbs={orderedThumbs}
                     singlePageCount={singlePageCount}
+                    deletedCount={deletedCount}
                     selectedPages={selectedPages}
+                    pageRotations={pageRotations}
                     breakAfterPositions={breakAfterPositions}
                     hasCustomOrder={hasCustomOrder}
                     isRenderingThumbs={isRenderingThumbs}
@@ -620,6 +678,9 @@ export function PdfToolsWorkspace() {
                     onMovePage={movePageInOrder}
                     onResetOrder={handleResetPageOrder}
                     onToggleBreak={toggleBreakAfterPosition}
+                    onRotatePage={handleRotatePage}
+                    onDeletePage={handleDeletePage}
+                    onRestoreDeleted={handleRestoreDeletedPages}
                 />
             )}
 
@@ -638,9 +699,11 @@ export function PdfToolsWorkspace() {
                 </ul>
             </aside>
 
-            {zoomPosition !== null && zoomedThumb && (
+            {zoomPosition !== null && zoomedThumb && singleFile && (
                 <PdfZoomModal
+                    file={singleFile}
                     thumb={zoomedThumb}
+                    rotation={zoomedRotation}
                     zoomPosition={zoomPosition}
                     totalPages={pageOrder.length}
                     zoomScale={zoomScale}

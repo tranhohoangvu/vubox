@@ -7,6 +7,7 @@ import {
     withLoadedImage,
     type ImageFormat,
 } from "../image-shared/image-utils";
+import { processImageWithWorker } from "../image-shared/image-worker-client";
 
 export type ResizeOutputFormat = ImageFormat;
 export type BatchFitMode = "keep-own" | "exact";
@@ -61,6 +62,35 @@ export async function resizeSingleImage(
     quality: number = 0.9,
     preserveOwnRatio = false
 ): Promise<ResizeImageResult> {
+    const inputFormat = detectInputFormat(file);
+
+    const workerResult = await processImageWithWorker({
+        file,
+        format: outputFormat,
+        quality,
+        targetWidth,
+        targetHeight,
+        preserveOwnRatio,
+    });
+
+    if (workerResult) {
+        const { width, height, blob, originalWidth, originalHeight } = workerResult;
+        const outputName = `${getBaseName(file.name, "vubox-resized")}-${width}x${height}.${EXT_MAP[outputFormat]}`;
+        return {
+            id: `${file.name}-${file.size}-${file.lastModified}-${width}x${height}-${outputFormat}`,
+            originalName: file.name,
+            inputFormat,
+            outputName,
+            blob,
+            originalSize: file.size,
+            resizedSize: blob.size,
+            originalWidth,
+            originalHeight,
+            width,
+            height,
+        };
+    }
+
     return withLoadedImage(file, async (img, originalWidth, originalHeight) => {
         const width = Math.max(1, Math.round(targetWidth || originalWidth));
         const height = preserveOwnRatio && originalWidth > 0 && originalHeight > 0
@@ -73,7 +103,7 @@ export async function resizeSingleImage(
         return {
             id: `${file.name}-${file.size}-${file.lastModified}-${width}x${height}-${outputFormat}`,
             originalName: file.name,
-            inputFormat: detectInputFormat(file),
+            inputFormat,
             outputName,
             blob,
             originalSize: file.size,

@@ -52,7 +52,7 @@ function cryptoRandomInt(max: number): number {
     const limit = range - (range % max);
     const buf = new Uint32Array(1);
     do {
-        window.crypto.getRandomValues(buf);
+        crypto.getRandomValues(buf);
     } while (buf[0] >= limit);
     return buf[0] % max;
 }

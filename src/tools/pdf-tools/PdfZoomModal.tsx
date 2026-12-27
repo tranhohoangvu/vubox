@@ -1,14 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { PdfPageThumbnail } from "./engine";
+import {
+    createPdfPreviewRenderer,
+    PDF_ZOOM_PREVIEW_WIDTH,
+    type PdfPageThumbnail,
+    type PdfPreviewRenderer,
+} from "./engine";
 
 const FOCUSABLE_SELECTOR =
     'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface PdfZoomModalProps {
+    file: File;
     thumb: PdfPageThumbnail;
+    rotation: number;
     zoomPosition: number;
     totalPages: number;
     zoomScale: number;
@@ -20,8 +27,15 @@ interface PdfZoomModalProps {
     onToggleSelect: (pageIndex: number) => void;
 }
 
+interface HighResPreview {
+    key: string;
+    dataUrl: string | null;
+}
+
 export function PdfZoomModal({
+    file,
     thumb,
+    rotation,
     zoomPosition,
     totalPages,
     zoomScale,
@@ -34,6 +48,16 @@ export function PdfZoomModal({
 }: PdfZoomModalProps) {
     const dialogRef = useRef<HTMLDivElement | null>(null);
     const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+    const rendererRef = useRef<PdfPreviewRenderer | null>(null);
+    // 0 = đang mở tài liệu, 1 = sẵn sàng, -1 = lỗi (dùng thumbnail dự phòng)
+    const [rendererState, setRendererState] = useState<number>(0);
+    const [preview, setPreview] = useState<HighResPreview | null>(null);
+
+    const previewKey = `${thumb.pageIndex}:${rotation}`;
+    const highResUrl = preview?.key === previewKey ? preview.dataUrl : null;
+    const isLoadingHighRes =
+        rendererState === 0 ||
+        (rendererState === 1 && preview?.key !== previewKey);
 
     useEffect(() => {
         const prevFocused =
@@ -46,6 +70,65 @@ export function PdfZoomModal({
             prevFocused?.focus();
         };
     }, []);
+
+    useEffect(() => {
+        let cancelled = false;
+        let renderer: PdfPreviewRenderer | null = null;
+
+        createPdfPreviewRenderer(file)
+            .then((created) => {
+                if (cancelled) {
+                    void created.destroy();
+                    return;
+                }
+                renderer = created;
+                rendererRef.current = created;
+                setRendererState(1);
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setRendererState(-1);
+                }
+            });
+
+        return () => {
+            cancelled = true;
+            rendererRef.current = null;
+            if (renderer) {
+                void renderer.destroy();
+            }
+        };
+    }, [file]);
+
+    useEffect(() => {
+        if (rendererState !== 1) return;
+        let cancelled = false;
+
+        const renderHighRes = async () => {
+            const renderer = rendererRef.current;
+            if (!renderer) return;
+            try {
+                const result = await renderer.renderPage(
+                    thumb.pageIndex,
+                    PDF_ZOOM_PREVIEW_WIDTH,
+                    rotation
+                );
+                if (!cancelled) {
+                    setPreview({ key: previewKey, dataUrl: result.dataUrl });
+                }
+            } catch {
+                if (!cancelled) {
+                    setPreview({ key: previewKey, dataUrl: null });
+                }
+            }
+        };
+
+        void renderHighRes();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [previewKey, rendererState, rotation, thumb.pageIndex]);
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
@@ -89,6 +172,9 @@ export function PdfZoomModal({
         { label: "200%", scale: 2 },
     ];
 
+    const displaySrc = highResUrl ?? thumb.dataUrl;
+    const shouldRotateFallback = !highResUrl && rotation !== 0;
+
     return (
         <div
             role="dialog"
@@ -129,12 +215,23 @@ export function PdfZoomModal({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                        style={{ color: "var(--color-pewter)" }}
-                        className="text-xs font-medium"
-                    >
-                        {copy.zoomLevelLabel}: {Math.round(zoomScale * 100)}%
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span
+                            style={{ color: "var(--color-pewter)" }}
+                            className="text-xs font-medium"
+                        >
+                            {copy.zoomLevelLabel}: {Math.round(zoomScale * 100)}%
+                        </span>
+                        {isLoadingHighRes && (
+                            <span
+                                role="status"
+                                style={{ color: "var(--color-warm-gray)" }}
+                                className="text-[11px]"
+                            >
+                                {copy.zoomHighResLoading}
+                            </span>
+                        )}
+                    </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                         {zoomPresets.map((preset) => (
                             <button
@@ -154,16 +251,26 @@ export function PdfZoomModal({
                     className="h-[64vh] w-full overflow-auto rounded-2xl border bg-white p-2 flex items-center justify-center"
                 >
                     <img
-                        src={thumb.dataUrl}
+                        src={displaySrc}
                         alt={`${copy.pageLabelPrefix} ${thumb.pageNumber}`}
                         style={
-                            zoomScale === 1
-                                ? { height: "100%", width: "auto", maxWidth: "100%" }
-                                : {
-                                      height: `${Math.round(zoomScale * 62)}vh`,
+                            shouldRotateFallback
+                                ? {
+                                      height:
+                                          zoomScale === 1
+                                              ? "100%"
+                                              : `${Math.round(zoomScale * 62)}vh`,
                                       width: "auto",
-                                      maxWidth: "none",
+                                      maxWidth: "100%",
+                                      transform: `rotate(${rotation}deg)`,
                                   }
+                                : zoomScale === 1
+                                  ? { height: "100%", width: "auto", maxWidth: "100%" }
+                                  : {
+                                        height: `${Math.round(zoomScale * 62)}vh`,
+                                        width: "auto",
+                                        maxWidth: "none",
+                                    }
                         }
                         className="object-contain select-none transition-[height] duration-150"
                     />

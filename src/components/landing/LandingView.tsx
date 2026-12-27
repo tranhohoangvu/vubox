@@ -3,8 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/context/AppProviders";
-import { TOOLS, getToolCopy, type ToolId } from "@/tools/registry";
+import {
+    TOOLS,
+    TOOL_CATEGORIES,
+    getToolCopy,
+    type ToolId,
+} from "@/tools/registry";
 import { ToolIcon } from "@/components/tools/ToolIcon";
+import { useRecentTools } from "@/lib/recent-tools";
 
 type ShowcaseId = "pdf" | "image" | "qr" | "json";
 
@@ -435,6 +441,77 @@ function HeroShowcase() {
     );
 }
 
+function QuickLaunch() {
+    const { t } = useApp();
+    const l = t.landing;
+    const recentIds = useRecentTools();
+    const recentTools = recentIds
+        .map((id) => TOOLS.find((tool) => tool.id === id))
+        .filter((tool): tool is (typeof TOOLS)[number] => Boolean(tool));
+
+    return (
+        <section
+            className="lp-quick"
+            aria-label={l.quickLaunchTitle}
+        >
+            <div className="lp-quick-head">
+                <span className="lp-quick-title">
+                    <span className="lp-kicker-dot" aria-hidden="true" />
+                    {l.quickLaunchTitle}
+                </span>
+                <Link href="/tools" className="lp-quick-all">
+                    {l.quickLaunchAll}
+                </Link>
+            </div>
+
+            {recentTools.length > 0 && (
+                <div className="lp-quick-recent" role="group" aria-label={l.quickLaunchRecent}>
+                    <span className="lp-quick-label">{l.quickLaunchRecent}</span>
+                    <div className="lp-quick-chips">
+                        {recentTools.map((tool) => (
+                            <Link
+                                key={tool.id}
+                                href={tool.href}
+                                className="lp-quick-chip lp-quick-chip-recent"
+                            >
+                                <ToolIcon name={tool.icon} size={15} />
+                                <span>{getToolCopy(tool.id, t).name}</span>
+                            </Link>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            <div className="lp-quick-groups">
+                {TOOL_CATEGORIES.map((category) => {
+                    const categoryTools = TOOLS.filter(
+                        (tool) => tool.category === category
+                    );
+                    return (
+                        <div key={category} className="lp-quick-group">
+                            <span className="lp-quick-cat">
+                                {t.hub.categories[category]}
+                            </span>
+                            <div className="lp-quick-chips">
+                                {categoryTools.map((tool) => (
+                                    <Link
+                                        key={tool.id}
+                                        href={tool.href}
+                                        className="lp-quick-chip"
+                                    >
+                                        <ToolIcon name={tool.icon} size={15} />
+                                        <span>{getToolCopy(tool.id as ToolId, t).name}</span>
+                                    </Link>
+                                ))}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+}
+
 export function LandingView() {
     const { t } = useApp();
     const l = t.landing;
@@ -487,6 +564,8 @@ export function LandingView() {
 
                 <HeroShowcase />
             </section>
+
+            <QuickLaunch />
 
             {/* Lưới 8 công cụ cân đối 4×2 trên desktop */}
             <section className="pt-8 pb-6" aria-label={l.cardsEyebrow}>

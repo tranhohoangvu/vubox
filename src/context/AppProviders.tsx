@@ -8,6 +8,7 @@ import {
     useSyncExternalStore,
 } from "react";
 import { DICTIONARIES, Dictionary, Locale } from "@/i18n/dictionaries";
+import { notifyStorageChange, subscribeStorage } from "@/lib/client-storage";
 
 export type ThemeMode = "light" | "dark";
 
@@ -24,16 +25,6 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 const THEME_STORAGE_KEY = "vubox-theme";
 const LOCALE_STORAGE_KEY = "vubox-locale";
-const STORAGE_CHANGE_EVENT = "vubox-storage-change";
-
-function subscribeToPrefs(callback: () => void) {
-    window.addEventListener("storage", callback);
-    window.addEventListener(STORAGE_CHANGE_EVENT, callback);
-    return () => {
-        window.removeEventListener("storage", callback);
-        window.removeEventListener(STORAGE_CHANGE_EVENT, callback);
-    };
-}
 
 function getThemeSnapshot(): ThemeMode {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -47,12 +38,12 @@ function getLocaleSnapshot(): Locale {
 
 export function AppProviders({ children }: { children: ReactNode }) {
     const theme = useSyncExternalStore<ThemeMode>(
-        subscribeToPrefs,
+        subscribeStorage,
         getThemeSnapshot,
         (): ThemeMode => "light"
     );
     const locale = useSyncExternalStore<Locale>(
-        subscribeToPrefs,
+        subscribeStorage,
         getLocaleSnapshot,
         (): Locale => "vi"
     );
@@ -68,12 +59,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
     function toggleTheme() {
         const next: ThemeMode = theme === "light" ? "dark" : "light";
         window.localStorage.setItem(THEME_STORAGE_KEY, next);
-        window.dispatchEvent(new Event(STORAGE_CHANGE_EVENT));
+        notifyStorageChange();
     }
 
     function setLocale(next: Locale) {
         window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
-        window.dispatchEvent(new Event(STORAGE_CHANGE_EVENT));
+        notifyStorageChange();
     }
 
     function toggleLocale() {

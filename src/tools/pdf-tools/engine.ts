@@ -1,6 +1,9 @@
-import { PDFDocument } from "pdf-lib";
+import { degrees, PDFDocument, type PDFPage } from "pdf-lib";
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
 export type PdfMode = "cut" | "split" | "merge";
+
+export type PdfPageRotationMap = Record<number, number>;
 
 export interface PdfOutputItem {
     id: string;
@@ -18,6 +21,19 @@ export interface PdfPageThumbnail {
     height: number;
 }
 
+export interface PdfPreviewRenderer {
+    pageCount: number;
+    renderPage: (
+        pageIndex: number,
+        maxWidth?: number,
+        rotationDeg?: number
+    ) => Promise<PdfPageThumbnail>;
+    destroy: () => Promise<void>;
+}
+
+export const PDF_GRID_THUMB_WIDTH = 320;
+export const PDF_ZOOM_PREVIEW_WIDTH = 1600;
+
 export function sanitizePdfBaseName(rawName: string): string {
     const withoutExt = rawName.replace(/\.pdf$/i, "").trim();
     const cleaned = withoutExt.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
@@ -30,16 +46,7 @@ export async function getPdfPageCount(file: File): Promise<number> {
     return doc.getPageCount();
 }
 
-/**
- * Render thumbnail từng trang PDF trên client bằng pdfjs-dist.
- * Render theo từng batch nhỏ để UI mượt trên file nhiều trang.
- */
-export async function renderPdfPageThumbnails(
-    file: File,
-    onProgress?: (thumbnails: PdfPageThumbnail[], isDone: boolean) => void,
-    maxThumbWidth = 800,
-    batchSize = 6
-): Promise<PdfPageThumbnail[]> {
+async function loadPdfjs() {
     const pdfjs = await import("pdfjs-dist");
 
     if (!pdfjs.GlobalWorkerOptions.workerSrc) {
@@ -49,49 +56,141 @@ export async function renderPdfPageThumbnails(
         ).toString();
     }
 
-    const arrayBuffer = await file.arrayBuffer();
-    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(arrayBuffer) });
-    const pdfDoc = await loadingTask.promise;
-    const totalPages = pdfDoc.numPages;
-    const thumbs: PdfPageThumbnail[] = [];
+    return pdfjs;
+}
 
-    for (let start = 1; start <= totalPages; start += batchSize) {
-        const end = Math.min(totalPages, start + batchSize - 1);
+function normalizeRotation(angle: number): number {
+    const snapped = Math.round(angle / 90) * 90;
+    return ((snapped % 360) + 360) % 360;
+}
 
-        for (let pageNum = start; pageNum <= end; pageNum++) {
-            const page = await pdfDoc.getPage(pageNum);
-            const baseViewport = page.getViewport({ scale: 1 });
-            const scale = Math.min(1.5, Math.max(0.25, maxThumbWidth / baseViewport.width));
-            const viewport = page.getViewport({ scale });
+function applyPdfPageRotation(page: PDFPage, extraDegrees: number): void {
+    const extra = normalizeRotation(extraDegrees);
+    if (extra === 0) return;
 
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(viewport.width));
-            canvas.height = Math.max(1, Math.round(viewport.height));
+    const current = page.getRotation().angle ?? 0;
+    page.setRotation(degrees(normalizeRotation(current + extra)));
+}
 
-            const ctx = canvas.getContext("2d");
-            if (ctx) {
-                ctx.fillStyle = "#ffffff";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-            }
+async function renderPageToThumbnail(
+    page: PDFPageProxy,
+    pageIndex: number,
+    maxWidth: number,
+    extraRotationDeg: number,
+    maxScale: number,
+    jpegQuality: number
+): Promise<PdfPageThumbnail> {
+    const rotation = normalizeRotation(page.rotate + extraRotationDeg);
+    const baseViewport = page.getViewport({ scale: 1, rotation });
+    const scale = Math.max(
+        0.25,
+        Math.min(maxScale, maxWidth / Math.max(1, baseViewport.width))
+    );
+    const viewport = page.getViewport({ scale, rotation });
 
-            thumbs.push({
-                pageIndex: pageNum - 1,
-                pageNumber: pageNum,
-                dataUrl: canvas.toDataURL("image/jpeg", 0.82),
-                width: canvas.width,
-                height: canvas.height,
-            });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(viewport.width));
+    canvas.height = Math.max(1, Math.round(viewport.height));
 
-            page.cleanup();
-        }
-
-        if (onProgress) {
-            onProgress([...thumbs], end === totalPages);
-        }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+        throw new Error("Canvas 2D is not supported in this browser.");
     }
 
-    await loadingTask.destroy();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+
+    const dataUrl = canvas.toDataURL("image/jpeg", jpegQuality);
+
+    return {
+        pageIndex,
+        pageNumber: pageIndex + 1,
+        dataUrl,
+        width: canvas.width,
+        height: canvas.height,
+    };
+}
+
+/**
+ * Mở một file PDF bằng pdfjs-dist và giữ tài liệu trong bộ nhớ để render
+ * từng trang theo yêu cầu (thumbnail nhỏ cho grid, bản nét cho modal zoom).
+ * Luôn gọi destroy() khi đóng modal / đổi file để giải phóng tài nguyên.
+ */
+export async function createPdfPreviewRenderer(file: File): Promise<PdfPreviewRenderer> {
+    const pdfjs = await loadPdfjs();
+    const arrayBuffer = await file.arrayBuffer();
+    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(arrayBuffer) });
+    const pdfDoc: PDFDocumentProxy = await loadingTask.promise;
+
+    return {
+        pageCount: pdfDoc.numPages,
+        async renderPage(pageIndex, maxWidth = PDF_ZOOM_PREVIEW_WIDTH, rotationDeg = 0) {
+            const pageNumber = pageIndex + 1;
+            if (
+                !Number.isInteger(pageNumber) ||
+                pageNumber < 1 ||
+                pageNumber > pdfDoc.numPages
+            ) {
+                throw new Error("Page index out of range.");
+            }
+
+            const page = await pdfDoc.getPage(pageNumber);
+            try {
+                return await renderPageToThumbnail(
+                    page,
+                    pageIndex,
+                    maxWidth,
+                    rotationDeg,
+                    2.5,
+                    0.9
+                );
+            } finally {
+                page.cleanup();
+            }
+        },
+        async destroy() {
+            await loadingTask.destroy();
+        },
+    };
+}
+
+/**
+ * Render thumbnail từng trang PDF trên client bằng pdfjs-dist.
+ * Mặc định chỉ render ảnh nhỏ (~320px) cho lưới thumbnail để tiết kiệm RAM;
+ * bản nét được render riêng khi người dùng mở modal zoom.
+ */
+export async function renderPdfPageThumbnails(
+    file: File,
+    onProgress?: (thumbnails: PdfPageThumbnail[], isDone: boolean) => void,
+    maxThumbWidth = PDF_GRID_THUMB_WIDTH,
+    batchSize = 6
+): Promise<PdfPageThumbnail[]> {
+    const renderer = await createPdfPreviewRenderer(file);
+    const totalPages = renderer.pageCount;
+    const thumbs: PdfPageThumbnail[] = [];
+
+    try {
+        for (let start = 1; start <= totalPages; start += batchSize) {
+            const end = Math.min(totalPages, start + batchSize - 1);
+
+            for (let pageNum = start; pageNum <= end; pageNum++) {
+                const thumb = await renderer.renderPage(pageNum - 1, maxThumbWidth, 0);
+                thumbs.push(thumb);
+            }
+
+            if (onProgress) {
+                onProgress([...thumbs], end === totalPages);
+            }
+        }
+    } finally {
+        await renderer.destroy();
+    }
+
+    if (totalPages === 0 && onProgress) {
+        onProgress([], true);
+    }
+
     return thumbs;
 }
 
@@ -172,21 +271,36 @@ function bytesToPdfBlob(bytes: Uint8Array): Blob {
     return new Blob([copy], { type: "application/pdf" });
 }
 
+function resolveOrderedIndices(
+    totalPages: number,
+    orderedPageIndices0Based?: number[]
+): number[] {
+    if (orderedPageIndices0Based && orderedPageIndices0Based.length > 0) {
+        return orderedPageIndices0Based;
+    }
+    return Array.from({ length: totalPages }, (_, i) => i);
+}
+
 /**
  * CẮT PDF: Trích các trang được chọn thành 1 file PDF mới.
+ * orderedPageIndices0Based quyết định thứ tự và danh sách trang còn lại
+ * (trang đã xóa khỏi lưới sẽ không có trong mảng này).
+ * pageRotations áp dụng góc xoay bổ sung (độ) theo page index gốc.
  */
 export async function cutPdfPages(
     file: File,
     pageIndices0Based: number[],
-    orderedPageIndices0Based?: number[]
+    orderedPageIndices0Based?: number[],
+    pageRotations?: PdfPageRotationMap
 ): Promise<PdfOutputItem | null> {
     if (pageIndices0Based.length === 0) return null;
 
     const selectedSet = new Set(pageIndices0Based);
-    const orderedIndices =
+    const baseOrder =
         orderedPageIndices0Based && orderedPageIndices0Based.length > 0
-            ? orderedPageIndices0Based.filter((idx) => selectedSet.has(idx))
+            ? orderedPageIndices0Based
             : pageIndices0Based;
+    const orderedIndices = baseOrder.filter((idx) => selectedSet.has(idx));
 
     if (orderedIndices.length === 0) return null;
 
@@ -195,9 +309,10 @@ export async function cutPdfPages(
     const outDoc = await PDFDocument.create();
 
     const copiedPages = await outDoc.copyPages(srcDoc, orderedIndices);
-    for (const page of copiedPages) {
+    copiedPages.forEach((page, i) => {
+        applyPdfPageRotation(page, pageRotations?.[orderedIndices[i]] ?? 0);
         outDoc.addPage(page);
-    }
+    });
 
     const savedBytes = await outDoc.save();
     const blob = bytesToPdfBlob(savedBytes);
@@ -218,23 +333,20 @@ export async function cutPdfPages(
 export async function splitPdfIntoPages(
     file: File,
     targetIndices0Based?: number[],
-    orderedPageIndices0Based?: number[]
+    orderedPageIndices0Based?: number[],
+    pageRotations?: PdfPageRotationMap
 ): Promise<PdfOutputItem[]> {
     const srcBytes = await file.arrayBuffer();
     const srcDoc = await PDFDocument.load(srcBytes);
     const total = srcDoc.getPageCount();
-
-    const baseOrder =
-        orderedPageIndices0Based && orderedPageIndices0Based.length === total
-            ? orderedPageIndices0Based
-            : Array.from({ length: total }, (_, i) => i);
+    const baseOrder = resolveOrderedIndices(total, orderedPageIndices0Based);
 
     let indices: number[];
     if (targetIndices0Based && targetIndices0Based.length > 0) {
         const targetSet = new Set(targetIndices0Based);
         indices = baseOrder.filter((idx) => targetSet.has(idx));
     } else {
-        indices = baseOrder;
+        indices = [...baseOrder];
     }
 
     const padWidth = String(total).length;
@@ -245,6 +357,7 @@ export async function splitPdfIntoPages(
         const idx = indices[outPos];
         const singleDoc = await PDFDocument.create();
         const [copied] = await singleDoc.copyPages(srcDoc, [idx]);
+        applyPdfPageRotation(copied, pageRotations?.[idx] ?? 0);
         singleDoc.addPage(copied);
 
         const savedBytes = await singleDoc.save();
@@ -265,28 +378,31 @@ export async function splitPdfIntoPages(
 
 /**
  * TÁCH THEO ĐIỂM NGẮT GIỮA CÁC TRANG:
- * breakAfterIndices chứa index trang (0-based) mà ngay SAU trang đó có điểm cắt.
- * Ví dụ breakAfterIndices = [1] với file 4 trang -> đoạn 1: [0, 1] (trang 1-2), đoạn 2: [2, 3] (trang 3-4).
+ * breakAfterIndices chứa page index gốc (0-based) mà ngay SAU trang đó có điểm cắt.
+ * Thứ tự trang lấy theo orderedPageIndices0Based (hoặc thứ tự gốc nếu không truyền).
  */
 export async function splitPdfByBreakPoints(
     file: File,
-    breakAfterIndices0Based: number[]
+    breakAfterIndices0Based: number[],
+    orderedPageIndices0Based?: number[],
+    pageRotations?: PdfPageRotationMap
 ): Promise<PdfOutputItem[]> {
     const srcBytes = await file.arrayBuffer();
     const srcDoc = await PDFDocument.load(srcBytes);
     const total = srcDoc.getPageCount();
     if (total === 0) return [];
 
-    const breakSet = new Set(
-        breakAfterIndices0Based.filter((i) => i >= 0 && i < total - 1)
-    );
+    const baseOrder = resolveOrderedIndices(total, orderedPageIndices0Based);
+    if (baseOrder.length === 0) return [];
 
+    const breakSet = new Set(breakAfterIndices0Based);
     const chunks: number[][] = [];
     let currentChunk: number[] = [];
 
-    for (let i = 0; i < total; i++) {
-        currentChunk.push(i);
-        if (breakSet.has(i) || i === total - 1) {
+    for (let pos = 0; pos < baseOrder.length; pos++) {
+        const pageIdx = baseOrder[pos];
+        currentChunk.push(pageIdx);
+        if (breakSet.has(pageIdx) || pos === baseOrder.length - 1) {
             chunks.push(currentChunk);
             currentChunk = [];
         }
@@ -299,9 +415,10 @@ export async function splitPdfByBreakPoints(
         const partIndices = chunks[c];
         const partDoc = await PDFDocument.create();
         const copiedPages = await partDoc.copyPages(srcDoc, partIndices);
-        for (const p of copiedPages) {
-            partDoc.addPage(p);
-        }
+        copiedPages.forEach((page, i) => {
+            applyPdfPageRotation(page, pageRotations?.[partIndices[i]] ?? 0);
+            partDoc.addPage(page);
+        });
 
         const savedBytes = await partDoc.save();
         const blob = bytesToPdfBlob(savedBytes);

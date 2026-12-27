@@ -23,6 +23,7 @@
     <img src="https://img.shields.io/badge/Next.js-App_Router-0e0e0f?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" />
     <img src="https://img.shields.io/badge/TypeScript-5.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Client--Side-100%25-e25d33?style=for-the-badge" alt="100% Client-Side" />
+    <img src="https://img.shields.io/badge/Tests-Vitest-6e9f18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest" />
   </p>
 
 </div>
@@ -44,17 +45,26 @@ Every utility runs completely inside your browser's local memory and Canvas/Web 
 | Tool | Route | Highlights |
 | :--- | :--- | :--- |
 | **QR Generator** | `/tools/qr` | Generate permanent static QR codes for **URLs**, **plain text**, and **Wi-Fi** (`WPA/WPA2`, `WEP`, `No password`). Customize foreground/background colors, choose PNG resolutions (`512px`, `1024px`, `2048px`), copy to clipboard, or export **PNG / SVG**. |
-| **Image Converter** | `/tools/image-converter` | Batch convert images between **PNG**, **JPG**, and **WEBP** with adjustable compression quality, live file-size comparison, and single or batch downloads. |
-| **Image Resizer** | `/tools/image-resizer` | Batch resize images to custom pixel dimensions with safe **aspect-ratio locking** by default, original dimension reset, and common ratio presets (`1:1`, `4:3`, `16:9`, `3:4`). |
+| **Image Converter** | `/tools/image-converter` | Batch convert images between **PNG**, **JPG**, and **WEBP** with adjustable compression quality, live file-size comparison, and single or `.zip` batch downloads. Runs in a Web Worker with `OffscreenCanvas` when available. |
+| **Image Resizer** | `/tools/image-resizer` | Batch resize images to custom pixel dimensions with safe **per-image aspect-ratio locking**, original dimension reset, and common ratio presets (`1:1`, `4:3`, `16:9`, `3:4`). Uses the same Web Worker pipeline and `.zip` batch download. |
+| **PDF Cut · Split · Merge** | `/tools/pdf-tools` | Cut selected pages/ranges, split into single pages or by custom break points, and merge multiple PDFs. Thumbnail grid with **rotate**, **delete/restore**, and visual break markers; high-resolution zoom modal with `100% / 150% / 200%` and keyboard navigation; `.zip` batch download. |
+| **JSON Formatter** | `/tools/json` | Drag-and-drop `.json`, validate in real time with **line/column errors**, format with 2/4 spaces, minify, optional A→Z key sorting, sample data, copy, and download `.json`. |
+| **Base64 Encode / Decode** | `/tools/base64` | UTF-8 text encode/decode plus file dropzone (≤ 5 MB), **Data URL** detection with decoding back to the original binary file, copy, and `.txt`/file download. |
+| **Text Counter & Tools** | `/tools/text` | Count words, characters, lines, sentences, paragraphs and reading time (200 WPM); transform case, generate **Vietnamese slugs** (`đ/Đ`), clean whitespace, copy, and download `.txt`. |
+| **Password Generator** | `/tools/password` | Generate 1/5/10 passwords (6–64 chars) with `crypto.getRandomValues` + rejection sampling, entropy meter with strength levels, and optional ambiguous-character filtering (`0/O`, `1/l/I`). |
 
 ---
 
 ## 🎨 Key Features
 
 - **100% Client-Side & Private:** All processing happens locally in the browser. Close the tab and nothing remains on any server.
+- **Fast with Large Files:** PDF pages use lightweight **320px thumbnails** in the grid and render a sharp **1600px** preview only inside the zoom modal to save mobile RAM. Image batches run `createImageBitmap` + `OffscreenCanvas` in a **Web Worker**, with automatic main-thread fallback.
+- **Recently Used Tools:** The last 5 tools are stored in `localStorage` (`vubox-recent-tools`) and appear as quick-access chips on the landing page plus a dropdown in the header (and inside the mobile menu).
 - **Warm Light & Dark Themes:** Powered by semantic CSS custom properties (`--color-*`) with persistent `localStorage` state (`vubox-theme`).
 - **Seamless Bilingual UI (EN / VI):** Instant dictionary-based switching (`vubox-locale`) across navigation, workspace controls, and helper notes.
-- **Modular Architecture:** Each tool lives in its own isolated engine + UI module under `src/tools/`, making it effortless to add new utilities.
+- **Accessible by Default:** Global `:focus-visible` ring, skip link, `role="status"` / `role="alert"` announcements, focus trap in the PDF zoom modal, and keyboard-friendly custom select.
+- **Modular & Tested:** Each tool lives in its own isolated engine + UI module under `src/tools/`, and 6 pure engines have automated **Vitest** test suites (62 tests).
+- **Hardened by Default:** `next.config.ts` ships a strict **Content-Security-Policy** and security headers compatible with `pdfjs-dist` workers and `blob:`/`data:` previews.
 
 ---
 
@@ -66,23 +76,39 @@ vubox/
 │   ├── app/
 │   │   ├── about/page.tsx             # Project overview & architecture page (/about)
 │   │   ├── tools/
-│   │   │   ├── page.tsx               # Toolbox directory grid (/tools)
-│   │   │   └── [tool]/page.tsx        # Dynamic tool workspace (/tools/[tool])
-│   │   ├── globals.css                # Light/Dark CSS variables & component styles
+│   │   │   ├── page.tsx               # Searchable toolbox directory (/tools)
+│   │   │   └── [tool]/page.tsx        # Static-param tool workspace (/tools/[tool])
+│   │   ├── globals.css                # Design tokens, Light/Dark, layout & responsive styles
 │   │   ├── icon.svg                   # Custom VuBox SVG favicon
 │   │   ├── layout.tsx                 # Root layout with AppProviders, TopNav & Footer
-│   │   └── page.tsx                   # Minimal centered landing page (/)
+│   │   └── page.tsx                   # Landing page (/)
 │   ├── components/
-│   │   ├── landing/LandingView.tsx    # Minimal hero + quick tool cards
-│   │   ├── layout/                    # TopNav, ToolSidebar, Footer
-│   │   └── tools/ToolIcon.tsx         # Custom SVG icons per utility
-│   ├── context/AppProviders.tsx       # Theme & locale state context
+│   │   ├── landing/LandingView.tsx    # Hero, showcase tabs, Quick Launch chips, tool grid
+│   │   ├── layout/                    # TopNav (recent tools menu), ToolSidebar, Footer, VuBoxMark
+│   │   ├── tools/                     # ToolIcon, ToolWorkspaceClient
+│   │   └── ui/                        # AppSelect, Dropzone, FieldError, ResultPanel
+│   ├── context/AppProviders.tsx       # Theme & locale state (useSyncExternalStore)
+│   ├── hooks/useToast.ts              # Auto-dismissing toast notice hook
 │   ├── i18n/dictionaries.ts           # Complete VI / EN translations
+│   ├── lib/
+│   │   ├── client-storage.ts          # Shared localStorage change event helpers
+│   │   ├── recent-tools.ts            # Recently used tools store & hook
+│   │   ├── download.ts                # Shared download helpers
+│   │   └── zip.ts                     # Pure client-side ZIP (STORE + CRC32)
 │   └── tools/
-│       ├── registry.ts                # Central tool metadata & routing registry
-│       ├── qr/                        # QR engine & workspace UI
-│       ├── image-converter/           # Format conversion engine & workspace UI
-│       └── image-resizer/             # Aspect-locked resize engine & workspace UI
+│       ├── registry.ts                # Central tool metadata, categories & routing
+│       ├── qr/                        # QR generator
+│       ├── image-shared/              # Canvas/worker helpers (OffscreenCanvas worker)
+│       ├── image-converter/           # PNG/JPG/WEBP converter
+│       ├── image-resizer/             # Aspect-locked batch resizer
+│       ├── pdf-tools/                 # PDF cut/split/merge + preview grid/zoom modal
+│       ├── json/                      # JSON formatter/validator
+│       ├── base64/                    # Base64 text & file/Data URL codec
+│       ├── text/                      # Text counter & transforms
+│       └── password/                  # Password generator & entropy meter
+│   # Each engine folder includes src/tools/<tool>/__tests__/*.test.ts
+├── next.config.ts                     # Next.js config + CSP/security headers
+├── vitest.config.mts                  # Vitest config (node env, @ alias)
 └── package.json
 ```
 
@@ -92,14 +118,14 @@ vubox/
 
 ### Prerequisites
 
-- **Node.js** `18.18+` (or `20+` recommended)
+- **Node.js** `20.9+` (Node 22/24 recommended)
 - **npm**, **pnpm**, or **yarn**
 
 ### Local Development
 
 ```bash
 # 1. Clone the repository
-git clone [https://github.com/](https://github.com/)<your-username>/vubox.git
+git clone https://github.com/tranhohoangvu/vubox.git
 cd vubox
 
 # 2. Install dependencies
@@ -111,6 +137,18 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser to view the app.
 
+### Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Start the Next.js dev server (with dev-friendly CSP) |
+| `npm run build` | Create a production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run all Vitest engine tests once |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npx tsc --noEmit` | Type-check without emitting files |
+
 ### Production Build
 
 ```bash
@@ -118,11 +156,22 @@ npm run build
 npm run start
 ```
 
+> The build fetches the `Inter` font from Google Fonts, so an internet connection is required during `npm run build`.
+
+---
+
+## 🔐 Security Headers
+
+`next.config.ts` adds the following headers to every route:
+
+- **Content-Security-Policy:** `default-src 'self'`; `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'` (`'unsafe-eval'` only in development); `style-src 'self' 'unsafe-inline'`; `img-src 'self' data: blob:`; `font-src 'self' data:`; `media-src 'self' blob: data:`; `worker-src 'self' blob:`; `connect-src 'self' blob: data:` (`ws: wss:` in development); `frame-src 'self' blob:`; `object-src 'none'`; `base-uri 'self'`; `form-action 'self'`; `frame-ancestors 'none'`.
+- **Additional headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` disabling camera, microphone, geolocation, payment and USB.
+
 ---
 
 ## ☁️ Deployment
 
-VuBox requires **no environment variables** and **no external database**. You can deploy it directly to **Vercel** (or any static/Next.js hosting platform) with zero extra configuration.
+VuBox requires **no environment variables** and **no external database**. You can deploy it directly to **Vercel** (or any Next.js hosting platform) with zero extra configuration — the CSP and security headers are applied automatically from `next.config.ts`.
 
 ---
 

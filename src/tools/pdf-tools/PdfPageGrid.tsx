@@ -1,13 +1,15 @@
 "use client";
 
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { PdfMode, PdfPageThumbnail } from "./engine";
+import type { PdfMode, PdfPageRotationMap, PdfPageThumbnail } from "./engine";
 
 interface PdfPageGridProps {
     mode: PdfMode;
     orderedThumbs: PdfPageThumbnail[];
     singlePageCount: number;
+    deletedCount: number;
     selectedPages: number[];
+    pageRotations: PdfPageRotationMap;
     breakAfterPositions: number[];
     hasCustomOrder: boolean;
     isRenderingThumbs: boolean;
@@ -17,13 +19,18 @@ interface PdfPageGridProps {
     onMovePage: (posIdx: number, delta: -1 | 1) => void;
     onResetOrder: () => void;
     onToggleBreak: (posIdx: number) => void;
+    onRotatePage: (pageIndex: number) => void;
+    onDeletePage: (pageIndex: number) => void;
+    onRestoreDeleted: () => void;
 }
 
 export function PdfPageGrid({
     mode,
     orderedThumbs,
     singlePageCount,
+    deletedCount,
     selectedPages,
+    pageRotations,
     breakAfterPositions,
     hasCustomOrder,
     isRenderingThumbs,
@@ -33,6 +40,9 @@ export function PdfPageGrid({
     onMovePage,
     onResetOrder,
     onToggleBreak,
+    onRotatePage,
+    onDeletePage,
+    onRestoreDeleted,
 }: PdfPageGridProps) {
     return (
         <section
@@ -59,15 +69,38 @@ export function PdfPageGrid({
                     {copy.zoomAndReorderHint}
                 </p>
 
-                {hasCustomOrder && (
-                    <div className="pt-1">
-                        <button
-                            type="button"
-                            onClick={onResetOrder}
-                            className="rp-chip !py-1 !px-2.5 !text-xs"
-                        >
-                            {copy.resetOrderBtn}
-                        </button>
+                {(hasCustomOrder || deletedCount > 0) && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {hasCustomOrder && (
+                            <button
+                                type="button"
+                                onClick={onResetOrder}
+                                className="rp-chip !py-1 !px-2.5 !text-xs"
+                            >
+                                {copy.resetOrderBtn}
+                            </button>
+                        )}
+                        {deletedCount > 0 && (
+                            <>
+                                <span
+                                    role="status"
+                                    style={{ color: "var(--color-pewter)" }}
+                                    className="text-xs"
+                                >
+                                    {copy.deletedPagesNotice.replace(
+                                        "{count}",
+                                        String(deletedCount)
+                                    )}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={onRestoreDeleted}
+                                    className="rp-chip !py-1 !px-2.5 !text-xs"
+                                >
+                                    {copy.restoreDeletedBtn}
+                                </button>
+                            </>
+                        )}
                     </div>
                 )}
 
@@ -84,6 +117,17 @@ export function PdfPageGrid({
                     const hasBreakAfter = breakAfterPositions.includes(posIdx);
                     const showBreakHandle =
                         mode === "split" && posIdx < orderedThumbs.length - 1;
+                    const rotation = pageRotations[thumb.pageIndex] ?? 0;
+                    const isQuarterTurn = rotation === 90 || rotation === 270;
+                    const baseAspect =
+                        thumb.width > 0 && thumb.height > 0
+                            ? thumb.width / thumb.height
+                            : 1;
+                    const displayWidth = isQuarterTurn ? thumb.height : thumb.width;
+                    const displayHeight = isQuarterTurn ? thumb.width : thumb.height;
+                    const rotationScale = isQuarterTurn
+                        ? Math.max(baseAspect, 1 / baseAspect)
+                        : 1;
 
                     return (
                         <div key={thumb.pageIndex} className="relative flex items-center">
@@ -109,8 +153,38 @@ export function PdfPageGrid({
                                     <div className="flex items-center gap-1">
                                         <button
                                             type="button"
+                                            onClick={() => onRotatePage(thumb.pageIndex)}
+                                            title={copy.rotatePageTitle}
+                                            aria-label={`${copy.rotatePageTitle} (#${thumb.pageNumber})`}
+                                            style={{
+                                                backgroundColor: "var(--color-pure-white)",
+                                                borderColor: "var(--color-sand)",
+                                                color: "var(--color-charcoal)",
+                                            }}
+                                            className="flex h-5 w-5 items-center justify-center rounded-md border text-[10px] cursor-pointer"
+                                        >
+                                            ↻
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={orderedThumbs.length <= 1}
+                                            onClick={() => onDeletePage(thumb.pageIndex)}
+                                            title={copy.deletePageTitle}
+                                            aria-label={`${copy.deletePageTitle} (#${thumb.pageNumber})`}
+                                            style={{
+                                                backgroundColor: "var(--color-pure-white)",
+                                                borderColor: "var(--color-sand)",
+                                                color: "var(--color-charcoal)",
+                                            }}
+                                            className="flex h-5 w-5 items-center justify-center rounded-md border text-[10px] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                        >
+                                            ✕
+                                        </button>
+                                        <button
+                                            type="button"
                                             onClick={() => onOpenZoom(posIdx)}
                                             title={copy.zoomPageBtn}
+                                            aria-label={`${copy.zoomPageBtn} (#${thumb.pageNumber})`}
                                             style={{
                                                 backgroundColor: "var(--color-pure-white)",
                                                 borderColor: "var(--color-sand)",
@@ -133,14 +207,24 @@ export function PdfPageGrid({
                                 <button
                                     type="button"
                                     onClick={() => onToggleSelect(thumb.pageIndex)}
-                                    style={{ borderColor: "var(--color-sand)" }}
-                                    className="aspect-[3/4] w-full overflow-hidden rounded-xl border bg-white flex items-center justify-center cursor-pointer p-0"
+                                    style={{
+                                        borderColor: "var(--color-sand)",
+                                        aspectRatio: `${displayWidth} / ${displayHeight}`,
+                                    }}
+                                    className="relative w-full overflow-hidden rounded-xl border bg-white flex items-center justify-center cursor-pointer p-0"
                                     aria-pressed={isChecked}
                                 >
                                     <img
                                         src={thumb.dataUrl}
                                         alt={`${copy.pageLabelPrefix} ${thumb.pageNumber}`}
-                                        className="h-full w-full object-contain"
+                                        className="absolute inset-0 h-full w-full object-contain transition-transform duration-200"
+                                        style={
+                                            rotation
+                                                ? {
+                                                      transform: `rotate(${rotation}deg) scale(${rotationScale})`,
+                                                  }
+                                                : undefined
+                                        }
                                         loading="lazy"
                                     />
                                 </button>

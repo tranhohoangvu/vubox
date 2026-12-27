@@ -217,125 +217,6 @@ body {
   gap: 12px;
 }
 
-/* Dark Preview Card (#1a1919) */
-.lp-dark-stage {
-  background-color: var(--color-deep-charcoal);
-  color: var(--color-pure-white);
-  border-radius: 36px;
-  padding: 26px;
-  border: 1px solid #2f3034;
-  min-width: 0;
-}
-
-.lp-dark-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.lp-dark-tabs {
-  display: inline-flex;
-  gap: 6px;
-  background-color: rgba(255, 255, 255, 0.06);
-  padding: 4px;
-  border-radius: 9999px;
-}
-
-.lp-dark-tab {
-  border: none;
-  border-radius: 9999px;
-  background: transparent;
-  color: #a1a1aa;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.lp-dark-tab.is-active {
-  background-color: var(--color-ember-orange);
-  color: var(--color-pure-white);
-}
-
-.lp-dark-badge {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: #898c94;
-}
-
-.lp-dark-body {
-  padding-top: 18px;
-}
-
-.lp-mock-panel {
-  background-color: #111112;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 22px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.lp-mock-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
-}
-
-.lp-mock-key {
-  color: #71717a;
-}
-
-.lp-mock-val {
-  color: #f4f4f5;
-  text-align: right;
-}
-
-.lp-mock-accent {
-  color: #ff9270;
-  text-align: right;
-}
-
-.lp-dark-footer {
-  margin-top: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.lp-dark-hint {
-  font-size: 12px;
-  color: #a1a1aa;
-}
-
-.lp-dark-launch {
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--color-pure-white);
-  padding: 7px 14px;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.lp-dark-launch:hover {
-  background-color: var(--color-pure-white);
-  color: var(--color-ink-black);
-  border-color: var(--color-pure-white);
-}
-
 /* Asymmetric Bento Grid */
 .lp-bento-section {
   margin-top: 56px;
@@ -345,10 +226,6 @@ body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
-}
-
-.lp-span-2 {
-  grid-column: span 2;
 }
 
 .lp-bento-card {
@@ -965,66 +842,6 @@ body {
   font-weight: 500;
 }
 
-.lp-how-section {
-  margin-top: 64px;
-}
-
-.lp-how-head {
-  margin-bottom: 20px;
-}
-
-.lp-section-title {
-  margin: 4px 0 0;
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 400;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  color: var(--color-ink-black);
-}
-
-.lp-steps-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.lp-step-card {
-  background-color: var(--color-pure-white);
-  border: 1px solid var(--color-sand);
-  border-radius: 28px;
-  padding: 24px;
-  min-width: 0;
-}
-
-.lp-step-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-burnt-rust);
-  background-color: var(--color-warm-canvas);
-  border: 1px solid var(--color-sand);
-  margin-bottom: 14px;
-}
-
-.lp-step-title {
-  margin: 0 0 6px;
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--color-ink-black);
-}
-
-.lp-step-copy {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--color-pewter);
-}
-
 @media (max-width: 1080px) {
   .rp-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1042,13 +859,8 @@ body {
 
   .lp-hero,
   .lp-bento-grid,
-  .lp-steps-grid,
   .rp-container {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lp-span-2 {
-    grid-column: span 1;
   }
 
   .rp-container {

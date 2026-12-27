@@ -4,29 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppProviders";
-
-function VuBoxMark() {
-    return (
-        <svg
-            width="34"
-            height="34"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-            className="shrink-0"
-        >
-            <rect x="3" y="4" width="18" height="16" rx="5" fill="#ff764c" />
-            <path
-                d="M8.2 9.5L12 15.2L15.8 9.5"
-                stroke="#ffffff"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-        </svg>
-    );
-}
+import { VuBoxMark } from "@/components/layout/VuBoxMark";
 
 function SunIcon() {
     return (
@@ -225,7 +203,7 @@ function TopNavInner() {
             >
                 <div className="flex items-center min-w-0">
                     <Link href="/" className="rp-brand whitespace-nowrap">
-                        <VuBoxMark />
+                        <VuBoxMark size={34} />
                         <span>VuBox</span>
                     </Link>
                 </div>
@@ -286,7 +264,7 @@ export function TopNav() {
                 fallback={
                     <div className="rp-nav-inner flex items-center justify-between min-w-0">
                         <Link href="/" className="rp-brand whitespace-nowrap">
-                            <VuBoxMark />
+                            <VuBoxMark size={34} />
                             <span>VuBox</span>
                         </Link>
                         <div className="hidden sm:block h-8" />

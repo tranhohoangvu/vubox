@@ -40,6 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local audit reports
-AUDIT_REPORT.md
-PRODUCT_UX_AUDIT.md
+# local docs
+CODEBASE_ANALYSIS.md
+ROADMAP.md

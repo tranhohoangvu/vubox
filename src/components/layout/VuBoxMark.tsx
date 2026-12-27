@@ -1,4 +1,10 @@
-export function VuBoxMark({ size = 22 }: { size?: number }) {
+export function VuBoxMark({
+    size = 22,
+    className = "shrink-0",
+}: {
+    size?: number;
+    className?: string;
+}) {
     return (
         <svg
             width={size}
@@ -6,6 +12,7 @@ export function VuBoxMark({ size = 22 }: { size?: number }) {
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
+            className={className}
         >
             <rect
                 x="3"

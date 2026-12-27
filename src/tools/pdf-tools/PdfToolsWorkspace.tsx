@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppProviders";
+import { createZipBlob, triggerBlobDownload } from "@/lib/zip";
 import {
     cutPdfPages,
     formatPagesToRanges,
@@ -24,15 +25,6 @@ function formatFileSize(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function triggerBlobDownload(blob: Blob, fileName: string) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function PdfToolsWorkspace() {
@@ -65,6 +57,7 @@ export function PdfToolsWorkspace() {
     const [selectedResultId, setSelectedResultId] = useState<string | null>(null);
 
     const [isProcessing, setIsProcessing] = useState(false);
+    const [isZipping, setIsZipping] = useState(false);
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -357,13 +350,27 @@ export function PdfToolsWorkspace() {
         }
     };
 
-    const handleDownloadAll = () => {
-        results.forEach((item, idx) => {
-            window.setTimeout(() => {
-                triggerBlobDownload(item.blob, item.fileName);
-            }, idx * 120);
-        });
-        setStatusMessage(w.downloadedBatchNotice.replace("{count}", String(results.length)));
+    const handleDownloadAll = async () => {
+        if (results.length === 0 || isZipping) return;
+        if (results.length === 1) {
+            triggerBlobDownload(results[0].blob, results[0].fileName);
+            setStatusMessage(w.downloadedBatchNotice.replace("{count}", "1"));
+            return;
+        }
+
+        setIsZipping(true);
+        setErrorMessage(null);
+        try {
+            const zipBlob = await createZipBlob(
+                results.map((item) => ({ fileName: item.fileName, blob: item.blob }))
+            );
+            triggerBlobDownload(zipBlob, "vubox-pdf-output.zip");
+            setStatusMessage(w.downloadedZipNotice.replace("{count}", String(results.length)));
+        } catch {
+            setErrorMessage(w.zipErrorNotice);
+        } finally {
+            setIsZipping(false);
+        }
     };
 
     const canSubmit =
@@ -629,6 +636,7 @@ export function PdfToolsWorkspace() {
                     onSelectResult={setSelectedResultId}
                     onDownloadOne={(item) => triggerBlobDownload(item.blob, item.fileName)}
                     onDownloadAll={handleDownloadAll}
+                    isZipping={isZipping}
                 />
             </div>
 

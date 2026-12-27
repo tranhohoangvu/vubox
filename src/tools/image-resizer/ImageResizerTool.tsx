@@ -2,6 +2,7 @@
 
 import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppProviders";
+import { createZipBlob, triggerBlobDownload } from "@/lib/zip";
 import {
     BatchFitMode,
     calcHeightFromWidth,
@@ -41,6 +42,7 @@ export function ImageResizerTool() {
     const [results, setResults] = useState<ResizeImageResult[]>([]);
     const [isDragging, setIsDragging] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [isZipping, setIsZipping] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -202,22 +204,36 @@ export function ImageResizerTool() {
         r.partialErrorNotice,
     ]);
 
-    function downloadItem(item: ResizeImageResult) {
-        const url = URL.createObjectURL(item.blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = item.outputName;
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    function flashNotice(message: string) {
+        setNotice(message);
+        window.setTimeout(() => setNotice(""), 2200);
     }
 
-    function downloadAll() {
-        if (results.length === 0) return;
-        results.forEach((item, idx) => {
-            window.setTimeout(() => downloadItem(item), idx * 140);
-        });
-        setNotice(r.downloadedBatchNotice.replace("{count}", String(results.length)));
-        window.setTimeout(() => setNotice(""), 2200);
+    function downloadItem(item: ResizeImageResult) {
+        triggerBlobDownload(item.blob, item.outputName);
+    }
+
+    async function downloadAll() {
+        if (results.length === 0 || isZipping) return;
+        if (results.length === 1) {
+            downloadItem(results[0]);
+            flashNotice(r.downloadedBatchNotice.replace("{count}", "1"));
+            return;
+        }
+
+        setIsZipping(true);
+        setErrorMsg(null);
+        try {
+            const zipBlob = await createZipBlob(
+                results.map((item) => ({ fileName: item.outputName, blob: item.blob }))
+            );
+            triggerBlobDownload(zipBlob, "vubox-resized-images.zip");
+            flashNotice(r.downloadedZipNotice.replace("{count}", String(results.length)));
+        } catch {
+            setErrorMsg(r.zipErrorNotice);
+        } finally {
+            setIsZipping(false);
+        }
     }
 
     const activeItem = results[selectedIndex] ?? null;
@@ -593,7 +609,7 @@ export function ImageResizerTool() {
                             <button
                                 type="button"
                                 onClick={downloadAll}
-                                disabled={isProcessing}
+                                disabled={isProcessing || isZipping}
                                 className="rp-btn-primary"
                             >
                                 {r.downloadAll.replace("{count}", String(results.length))}

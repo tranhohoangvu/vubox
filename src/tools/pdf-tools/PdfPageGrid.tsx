@@ -209,7 +209,7 @@ export function PdfPageGrid({
                                     }}
                                     className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs shadow-sm transition cursor-pointer sm:-mr-5 sm:ml-1 sm:static sm:translate-x-0 sm:translate-y-0 ${
                                         posIdx % 2 === 1
-                                            ? "max-sm:absolute max-sm:-bottom-6 max-sm:left-1/2 max-sm:-translate-x-1/2"
+                                            ? "max-sm:absolute max-sm:-bottom-8 max-sm:left-1/2 max-sm:-translate-x-1/2"
                                             : "max-sm:absolute max-sm:-right-6 max-sm:top-1/2 max-sm:-translate-y-1/2"
                                     }`}
                                 >

@@ -18,6 +18,7 @@ interface PdfResultPanelProps {
     onSelectResult: (id: string) => void;
     onDownloadOne: (item: PdfOutputItem) => void;
     onDownloadAll: () => void;
+    isZipping?: boolean;
 }
 
 export function PdfResultPanel({
@@ -29,6 +30,7 @@ export function PdfResultPanel({
     onSelectResult,
     onDownloadOne,
     onDownloadAll,
+    isZipping = false,
 }: PdfResultPanelProps) {
     return (
         <div className="rp-card-coral rp-result-sticky">
@@ -93,7 +95,7 @@ export function PdfResultPanel({
 
                 <button
                     type="button"
-                    disabled={results.length === 0}
+                    disabled={results.length === 0 || isZipping}
                     onClick={onDownloadAll}
                     className="rp-btn-outline"
                 >

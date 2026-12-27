@@ -71,7 +71,7 @@ export const DICTIONARIES = {
                 passwordGenerate: "Tạo mật khẩu mới",
                 passwordEntropy: "Entropy {bits} bit",
                 passwordNote: "Sinh bằng crypto.getRandomValues, không rời khỏi máy.",
-                qrLabel: "Liên kết hoặc nội dung",
+                qrLabel: "Liên kết",
                 qrPlaceholder: "https://example.com",
                 qrLoading: "Đang tạo mã QR...",
                 qrEmpty: "Nhập liên kết hợp lệ để tạo mã QR.",
@@ -766,7 +766,7 @@ export const DICTIONARIES = {
                 passwordEntropy: "Entropy {bits} bits",
                 passwordNote:
                     "Generated with crypto.getRandomValues, never leaves your device.",
-                qrLabel: "Link or content",
+                qrLabel: "Link",
                 qrPlaceholder: "https://example.com",
                 qrLoading: "Generating QR code...",
                 qrEmpty: "Enter a valid link to create a QR code.",

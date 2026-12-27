@@ -1,59 +1,105 @@
 "use client";
 
-import { ChangeEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useApp } from "@/context/AppProviders";
+import { Dropzone } from "@/components/ui/Dropzone";
+import { FieldError } from "@/components/ui/FieldError";
+import { ResultPanel } from "@/components/ui/ResultPanel";
+import { useToast } from "@/hooks/useToast";
+import { downloadBlob, downloadText } from "@/lib/download";
 import {
     Base64Mode,
     decodeBase64ToUtf8,
+    decodeBytesToUtf8,
+    decodeDataUrlToBytes,
     encodeUtf8ToBase64,
     extractBase64Payload,
+    formatByteSize,
+    getExtensionForMime,
+    isTextMime,
     MAX_BASE64_FILE_BYTES,
+    parseDataUrl,
 } from "./base64-engine";
+
+interface DecodedFile {
+    bytes: Uint8Array;
+    mime: string;
+    ext: string;
+    sizeLabel: string;
+    isText: boolean;
+}
+
+interface Base64Result {
+    outputText: string;
+    hasDecodeError: boolean;
+    decodedFile: DecodedFile | null;
+}
 
 export function Base64Tool() {
     const { t } = useApp();
     const b = t.base64Workspace;
+    const { notice, showToast } = useToast();
 
     const [mode, setMode] = useState<Base64Mode>("encode");
     const [inputText, setInputText] = useState("");
     const [fileName, setFileName] = useState<string | null>(null);
     const [fileEncodedOutput, setFileEncodedOutput] = useState<string | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
-    const [notice, setNotice] = useState("");
 
-    const { outputText, hasDecodeError } = useMemo(() => {
+    const { outputText, hasDecodeError, decodedFile } = useMemo<Base64Result>(() => {
         if (mode === "encode" && fileEncodedOutput !== null) {
-            return { outputText: fileEncodedOutput, hasDecodeError: false };
+            return { outputText: fileEncodedOutput, hasDecodeError: false, decodedFile: null };
         }
         if (!inputText.trim()) {
-            return { outputText: "", hasDecodeError: false };
+            return { outputText: "", hasDecodeError: false, decodedFile: null };
         }
-        try {
-            const res =
-                mode === "encode"
-                    ? encodeUtf8ToBase64(inputText)
-                    : decodeBase64ToUtf8(inputText);
-            return { outputText: res, hasDecodeError: false };
-        } catch {
+
+        if (mode === "encode") {
             return {
-                outputText: "",
-                hasDecodeError: mode === "decode",
+                outputText: encodeUtf8ToBase64(inputText),
+                hasDecodeError: false,
+                decodedFile: null,
             };
+        }
+
+        const parsedDataUrl = parseDataUrl(inputText);
+        if (parsedDataUrl) {
+            try {
+                const bytes = decodeDataUrlToBytes(parsedDataUrl);
+                const textMime = isTextMime(parsedDataUrl.mime);
+                return {
+                    outputText: textMime ? decodeBytesToUtf8(bytes) : "",
+                    hasDecodeError: false,
+                    decodedFile: {
+                        bytes,
+                        mime: parsedDataUrl.mime,
+                        ext: getExtensionForMime(parsedDataUrl.mime),
+                        sizeLabel: formatByteSize(bytes.byteLength),
+                        isText: textMime,
+                    },
+                };
+            } catch {
+                return { outputText: "", hasDecodeError: true, decodedFile: null };
+            }
+        }
+
+        try {
+            return {
+                outputText: decodeBase64ToUtf8(inputText),
+                hasDecodeError: false,
+                decodedFile: null,
+            };
+        } catch {
+            return { outputText: "", hasDecodeError: true, decodedFile: null };
         }
     }, [inputText, mode, fileEncodedOutput]);
 
-    function flashNotice(msg: string) {
-        setNotice(msg);
-        window.setTimeout(() => setNotice(""), 2000);
-    }
-
-    function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
-        const file = e.target.files?.[0];
+    function handleFiles(files: File[]) {
+        const file = files[0];
         if (!file) return;
 
         if (file.size > MAX_BASE64_FILE_BYTES) {
             setErrorMsg(b.fileTooLargeError);
-            e.target.value = "";
             return;
         }
 
@@ -76,8 +122,11 @@ export function Base64Tool() {
                 setInputText(result);
             }
         };
-        reader.readAsDataURL(file);
-        e.target.value = "";
+        if (mode === "encode") {
+            reader.readAsDataURL(file);
+        } else {
+            reader.readAsText(file);
+        }
     }
 
     function handleClear() {
@@ -91,23 +140,37 @@ export function Base64Tool() {
         if (!outputText) return;
         try {
             await navigator.clipboard.writeText(outputText);
-            flashNotice(b.copiedNotice);
+            showToast(b.copiedNotice);
         } catch {
-            flashNotice(b.copyUnsupportedNotice);
+            showToast(b.copyUnsupportedNotice);
         }
     }
 
     function handleDownload() {
+        if (mode === "decode" && decodedFile) {
+            downloadBlob(
+                new Blob([new Uint8Array(decodedFile.bytes)], { type: decodedFile.mime }),
+                `vubox-decoded.${decodedFile.ext}`
+            );
+            showToast(b.downloadedOriginalNotice);
+            return;
+        }
         if (!outputText) return;
-        const blob = new Blob([outputText], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = mode === "encode" ? "vubox-encoded.txt" : "vubox-decoded.txt";
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        flashNotice(b.downloadedNotice);
+        downloadText(
+            outputText,
+            mode === "encode" ? "vubox-encoded.txt" : "vubox-decoded.txt"
+        );
+        showToast(b.downloadedNotice);
     }
+
+    const hasOutput = Boolean(outputText) || (mode === "decode" && decodedFile !== null);
+    const resultMeta = decodedFile
+        ? b.dataUrlBadge
+              .replace("{mime}", decodedFile.mime)
+              .replace("{size}", decodedFile.sizeLabel)
+        : outputText
+            ? b.charCountMeta.replace("{count}", String(outputText.length))
+            : b.statusWaiting;
 
     return (
         <div>
@@ -127,6 +190,7 @@ export function Base64Tool() {
                                 onClick={() => {
                                     setMode("encode");
                                     setFileEncodedOutput(null);
+                                    setFileName(null);
                                     setErrorMsg(null);
                                 }}
                                 className={`rp-seg-btn ${mode === "encode" ? "is-active" : ""}`}
@@ -140,6 +204,7 @@ export function Base64Tool() {
                                 onClick={() => {
                                     setMode("decode");
                                     setFileEncodedOutput(null);
+                                    setFileName(null);
                                     setErrorMsg(null);
                                 }}
                                 className={`rp-seg-btn ${mode === "decode" ? "is-active" : ""}`}
@@ -149,48 +214,61 @@ export function Base64Tool() {
                         </div>
                     </div>
 
+                    <Dropzone
+                        accept={mode === "encode" ? undefined : ".txt,.b64,text/plain"}
+                        onFiles={handleFiles}
+                    >
+                        <span className="rp-dropzone-name">
+                            {fileName
+                                ? `${b.selectedFileLabel} ${fileName}`
+                                : mode === "encode"
+                                    ? b.dropEncodePrompt
+                                    : b.dropDecodePrompt}
+                        </span>
+                        <span className="rp-dropzone-hint">
+                            {mode === "encode" ? b.dropEncodeHint : b.dropDecodeHint}
+                        </span>
+                    </Dropzone>
+
+                    <div className="flex items-center gap-3">
+                        <span
+                            style={{ backgroundColor: "var(--color-sand)" }}
+                            className="h-px flex-1"
+                            aria-hidden="true"
+                        />
+                        <span
+                            style={{ color: "var(--color-warm-gray)" }}
+                            className="text-[11px] font-medium"
+                        >
+                            {b.pasteDivider}
+                        </span>
+                        <span
+                            style={{ backgroundColor: "var(--color-sand)" }}
+                            className="h-px flex-1"
+                            aria-hidden="true"
+                        />
+                    </div>
+
                     <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                             <label htmlFor="b64-input" className="rp-label !mb-0">
                                 {mode === "encode" ? b.inputEncodeLabel : b.inputDecodeLabel}
                             </label>
-                            <div className="flex items-center gap-3">
-                                <label
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="text-xs font-medium underline cursor-pointer"
+                            {(inputText || fileEncodedOutput !== null) && (
+                                <button
+                                    type="button"
+                                    onClick={handleClear}
+                                    style={{ color: "var(--color-warm-gray)" }}
+                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
                                 >
-                                    {b.pickFileBtn}
-                                    <input
-                                        type="file"
-                                        onChange={handleFileUpload}
-                                        className="hidden"
-                                    />
-                                </label>
-                                {(inputText || fileEncodedOutput !== null) && (
-                                    <button
-                                        type="button"
-                                        onClick={handleClear}
-                                        style={{ color: "var(--color-warm-gray)" }}
-                                        className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
-                                    >
-                                        {b.clearBtn}
-                                    </button>
-                                )}
-                            </div>
+                                    {b.clearBtn}
+                                </button>
+                            )}
                         </div>
-
-                        {fileName && (
-                            <p
-                                style={{ color: "var(--color-pewter)" }}
-                                className="mb-2 text-xs"
-                            >
-                                {b.selectedFileLabel} <strong>{fileName}</strong>
-                            </p>
-                        )}
 
                         <textarea
                             id="b64-input"
-                            rows={9}
+                            rows={7}
                             value={inputText}
                             onChange={(e) => {
                                 setInputText(e.target.value);
@@ -204,41 +282,33 @@ export function Base64Tool() {
                             className="rp-input font-mono text-xs leading-relaxed resize-y"
                         />
 
-                        {hasDecodeError && (
-                            <p
-                                role="alert"
-                                style={{ color: "var(--color-burnt-rust)" }}
-                                className="mt-2 text-xs font-medium"
-                            >
-                                {b.invalidBase64Error}
-                            </p>
-                        )}
-                        {errorMsg && (
-                            <p
-                                role="alert"
-                                style={{ color: "var(--color-burnt-rust)" }}
-                                className="mt-2 text-xs font-medium"
-                            >
-                                {errorMsg}
-                            </p>
-                        )}
+                        <FieldError
+                            message={hasDecodeError ? b.invalidBase64Error : errorMsg}
+                            className="mt-2"
+                        />
                     </div>
                 </div>
 
-                <div className="rp-card-coral rp-result-sticky">
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                            {b.resultTitle}
-                        </span>
-                        <span className="text-xs font-medium opacity-80">
-                            {outputText
-                                ? b.charCountMeta.replace("{count}", String(outputText.length))
-                                : b.statusWaiting}
-                        </span>
-                    </div>
-
+                <ResultPanel title={b.resultTitle} meta={resultMeta} notice={notice}>
                     <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
-                        {outputText ? (
+                        {decodedFile && !decodedFile.isText ? (
+                            <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-center">
+                                <span
+                                    style={{ color: "var(--color-ink-black)" }}
+                                    className="text-xs font-semibold"
+                                >
+                                    {b.binarySummary
+                                        .replace("{mime}", decodedFile.mime)
+                                        .replace("{size}", decodedFile.sizeLabel)}
+                                </span>
+                                <span
+                                    style={{ color: "var(--color-warm-gray)" }}
+                                    className="text-xs"
+                                >
+                                    {b.binaryHint}
+                                </span>
+                            </div>
+                        ) : outputText ? (
                             <pre
                                 style={{ color: "var(--color-ink-black)" }}
                                 className="w-full h-full overflow-auto m-0 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
@@ -268,24 +338,16 @@ export function Base64Tool() {
                         </button>
                         <button
                             type="button"
-                            disabled={!outputText}
+                            disabled={!hasOutput}
                             onClick={handleDownload}
                             className="rp-btn-outline"
                         >
-                            {b.downloadBtn}
+                            {decodedFile
+                                ? b.downloadOriginalBtn.replace("{ext}", decodedFile.ext)
+                                : b.downloadBtn}
                         </button>
                     </div>
-
-                    {notice && (
-                        <p
-                            role="status"
-                            aria-live="polite"
-                            className="mt-3 text-center text-xs font-semibold"
-                        >
-                            {notice}
-                        </p>
-                    )}
-                </div>
+                </ResultPanel>
             </div>
 
             <aside className="rp-note-card" aria-label={b.noteAriaLabel}>

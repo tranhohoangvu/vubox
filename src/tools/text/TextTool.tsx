@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useApp } from "@/context/AppProviders";
+import { Dropzone } from "@/components/ui/Dropzone";
+import { ResultPanel } from "@/components/ui/ResultPanel";
+import { useToast } from "@/hooks/useToast";
+import { downloadText } from "@/lib/download";
 import {
     applyTransform,
     computeTextStats,
@@ -11,11 +15,13 @@ import {
 export function TextTool() {
     const { t } = useApp();
     const tx = t.textWorkspace;
+    const { notice, showToast } = useToast();
 
     const [sourceText, setSourceText] = useState("");
     const [transformedText, setTransformedText] = useState("");
     const [activeAction, setActiveAction] = useState<TextTransformAction | null>(null);
-    const [notice, setNotice] = useState("");
+    const [fileName, setFileName] = useState<string | null>(null);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     const stats = useMemo(() => computeTextStats(sourceText), [sourceText]);
 
@@ -27,9 +33,15 @@ export function TextTool() {
         "clean-spaces": tx.actionCleanSpaces,
     };
 
-    function flashNotice(msg: string) {
-        setNotice(msg);
-        window.setTimeout(() => setNotice(""), 2000);
+    function formatReadingTime(seconds: number) {
+        if (seconds < 60) {
+            return tx.readingSeconds.replace("{seconds}", String(seconds));
+        }
+        const minutes = Math.floor(seconds / 60);
+        const rest = seconds % 60;
+        return tx.readingMinutes
+            .replace("{minutes}", String(minutes))
+            .replace("{seconds}", String(rest));
     }
 
     function handleTransform(action: TextTransformAction) {
@@ -42,6 +54,27 @@ export function TextTool() {
         setSourceText("");
         setTransformedText("");
         setActiveAction(null);
+        setFileName(null);
+        setErrorMsg(null);
+    }
+
+    function handleFiles(files: File[]) {
+        const file = files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onerror = () => setErrorMsg(tx.fileReadError);
+        reader.onload = () => {
+            const text = typeof reader.result === "string" ? reader.result : "";
+            setSourceText(text);
+            setFileName(file.name);
+            setErrorMsg(null);
+            if (activeAction) {
+                setTransformedText(applyTransform(text, activeAction));
+            } else {
+                setTransformedText("");
+            }
+        };
+        reader.readAsText(file);
     }
 
     async function handleCopyResult() {
@@ -49,9 +82,9 @@ export function TextTool() {
         if (!target) return;
         try {
             await navigator.clipboard.writeText(target);
-            flashNotice(tx.copiedNotice);
+            showToast(tx.copiedNotice);
         } catch {
-            flashNotice(tx.copyUnsupportedNotice);
+            showToast(tx.copyUnsupportedNotice);
         }
     }
 
@@ -59,15 +92,22 @@ export function TextTool() {
 
     function handleDownload() {
         if (!displayOutput) return;
-        const blob = new Blob([displayOutput], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = activeAction === "slug" ? "vubox-slug.txt" : "vubox-text.txt";
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        flashNotice(tx.downloadedNotice);
+        downloadText(
+            displayOutput,
+            activeAction === "slug" ? "vubox-slug.txt" : "vubox-text.txt"
+        );
+        showToast(tx.downloadedNotice);
     }
+
+    const statCards = [
+        { label: tx.statWords, value: stats.words },
+        { label: tx.statChars, value: stats.charsWithSpaces },
+        { label: tx.statNoSpaces, value: stats.charsNoSpaces },
+        { label: tx.statLines, value: stats.lines },
+        { label: tx.statSentences, value: stats.sentences },
+        { label: tx.statParagraphs, value: stats.paragraphs },
+        { label: tx.statReadingTime, value: formatReadingTime(stats.readingSeconds) },
+    ];
 
     return (
         <div>
@@ -77,6 +117,13 @@ export function TextTool() {
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
+                    <Dropzone accept=".txt,text/plain" onFiles={handleFiles}>
+                        <span className="rp-dropzone-name">
+                            {fileName ? tx.loadedFile.replace("{name}", fileName) : tx.dropPrompt}
+                        </span>
+                        <span className="rp-dropzone-hint">{tx.dropHint}</span>
+                    </Dropzone>
+
                     <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                             <label htmlFor="text-tool-input" className="rp-label !mb-0">
@@ -100,6 +147,8 @@ export function TextTool() {
                             value={sourceText}
                             onChange={(e) => {
                                 setSourceText(e.target.value);
+                                setFileName(null);
+                                setErrorMsg(null);
                                 if (activeAction) {
                                     setTransformedText(applyTransform(e.target.value, activeAction));
                                 }
@@ -107,15 +156,15 @@ export function TextTool() {
                             placeholder={tx.placeholder}
                             className="rp-input text-sm leading-relaxed resize-y"
                         />
+                        {errorMsg && (
+                            <p role="alert" className="rp-alert mt-2 text-xs font-medium">
+                                {errorMsg}
+                            </p>
+                        )}
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        {[
-                            { label: tx.statWords, value: stats.words },
-                            { label: tx.statChars, value: stats.charsWithSpaces },
-                            { label: tx.statNoSpaces, value: stats.charsNoSpaces },
-                            { label: tx.statLines, value: stats.lines },
-                        ].map((item) => (
+                        {statCards.map((item) => (
                             <div
                                 key={item.label}
                                 style={{
@@ -157,18 +206,15 @@ export function TextTool() {
                     </div>
                 </div>
 
-                <div className="rp-card-coral rp-result-sticky">
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                            {tx.resultTitle}
-                        </span>
-                        <span className="text-xs font-medium opacity-80">
-                            {activeAction
-                                ? tx.appliedPrefix.replace("{action}", actionLabels[activeAction])
-                                : tx.currentTextLabel}
-                        </span>
-                    </div>
-
+                <ResultPanel
+                    title={tx.resultTitle}
+                    meta={
+                        activeAction
+                            ? tx.appliedPrefix.replace("{action}", actionLabels[activeAction])
+                            : tx.currentTextLabel
+                    }
+                    notice={notice}
+                >
                     <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
                         {displayOutput ? (
                             <pre
@@ -207,17 +253,7 @@ export function TextTool() {
                             {tx.downloadBtn}
                         </button>
                     </div>
-
-                    {notice && (
-                        <p
-                            role="status"
-                            aria-live="polite"
-                            className="mt-3 text-center text-xs font-semibold"
-                        >
-                            {notice}
-                        </p>
-                    )}
-                </div>
+                </ResultPanel>
             </div>
 
             <aside className="rp-note-card" aria-label={tx.noteAriaLabel}>

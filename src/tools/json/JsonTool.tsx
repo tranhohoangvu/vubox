@@ -2,32 +2,40 @@
 
 import { useMemo, useState } from "react";
 import { useApp } from "@/context/AppProviders";
-import { formatJson, minifyJson, SAMPLE_JSON, validateJson } from "./json-engine";
+import { Dropzone } from "@/components/ui/Dropzone";
+import { FieldError } from "@/components/ui/FieldError";
+import { ResultPanel } from "@/components/ui/ResultPanel";
+import { useToast } from "@/hooks/useToast";
+import { downloadText } from "@/lib/download";
+import {
+    formatJson,
+    minifyJson,
+    SAMPLE_JSON,
+    validateJson,
+} from "./json-engine";
 
 export function JsonTool() {
     const { t } = useApp();
     const j = t.jsonWorkspace;
+    const { notice, showToast } = useToast();
 
     const [rawInput, setRawInput] = useState("");
     const [indent, setIndent] = useState<2 | 4>(2);
+    const [sortKeys, setSortKeys] = useState(false);
     const [output, setOutput] = useState("");
     const [modeLabel, setModeLabel] = useState<"formatted" | "minified" | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
-    const [notice, setNotice] = useState("");
+    const [fileName, setFileName] = useState<string | null>(null);
 
     const validation = useMemo(() => validateJson(rawInput), [rawInput]);
 
-    function flashNotice(msg: string) {
-        setNotice(msg);
-        window.setTimeout(() => setNotice(""), 2000);
-    }
-
     function handleFormat() {
-        const res = formatJson(rawInput, indent);
+        const res = formatJson(rawInput, indent, sortKeys);
         if (!res.ok) {
             setOutput("");
             setModeLabel(null);
-            setErrorMsg(res.error || j.emptyError);
+            // Syntax errors are already shown live with line/column under the input.
+            setErrorMsg(res.error ? null : j.emptyError);
             return;
         }
         setOutput(res.value);
@@ -36,11 +44,11 @@ export function JsonTool() {
     }
 
     function handleMinify() {
-        const res = minifyJson(rawInput);
+        const res = minifyJson(rawInput, sortKeys);
         if (!res.ok) {
             setOutput("");
             setModeLabel(null);
-            setErrorMsg(res.error || j.emptyError);
+            setErrorMsg(res.error ? null : j.emptyError);
             return;
         }
         setOutput(res.value);
@@ -48,16 +56,43 @@ export function JsonTool() {
         setErrorMsg(null);
     }
 
+    function refreshOutput(nextIndent: 2 | 4, nextSort: boolean) {
+        if (!modeLabel || !rawInput.trim()) return;
+        const res =
+            modeLabel === "formatted"
+                ? formatJson(rawInput, nextIndent, nextSort)
+                : minifyJson(rawInput, nextSort);
+        if (res.ok) {
+            setOutput(res.value);
+            setErrorMsg(null);
+        } else {
+            setOutput("");
+        }
+    }
+
+    function handleIndentChange(spaces: 2 | 4) {
+        setIndent(spaces);
+        refreshOutput(spaces, sortKeys);
+    }
+
+    function handleToggleSortKeys() {
+        const next = !sortKeys;
+        setSortKeys(next);
+        refreshOutput(indent, next);
+    }
+
     function handleClear() {
         setRawInput("");
         setOutput("");
         setModeLabel(null);
         setErrorMsg(null);
+        setFileName(null);
     }
 
     function handleLoadSample() {
         setRawInput(SAMPLE_JSON);
-        const res = formatJson(SAMPLE_JSON, indent);
+        setFileName(null);
+        const res = formatJson(SAMPLE_JSON, indent, sortKeys);
         if (res.ok) {
             setOutput(res.value);
             setModeLabel("formatted");
@@ -65,27 +100,50 @@ export function JsonTool() {
         }
     }
 
+    function handleFiles(files: File[]) {
+        const file = files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onerror = () => setErrorMsg(j.fileReadError);
+        reader.onload = () => {
+            const text = typeof reader.result === "string" ? reader.result : "";
+            setRawInput(text);
+            setFileName(file.name);
+            setOutput("");
+            setModeLabel(null);
+            setErrorMsg(null);
+        };
+        reader.readAsText(file);
+    }
+
     async function handleCopy() {
         if (!output) return;
         try {
             await navigator.clipboard.writeText(output);
-            flashNotice(j.copiedNotice);
+            showToast(j.copiedNotice);
         } catch {
-            flashNotice(j.copyUnsupportedNotice);
+            showToast(j.copyUnsupportedNotice);
         }
     }
 
     function handleDownload() {
         if (!output) return;
-        const blob = new Blob([output], { type: "application/json;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = modeLabel === "minified" ? "vubox-minified.json" : "vubox-formatted.json";
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        flashNotice(j.downloadedNotice);
+        downloadText(
+            output,
+            modeLabel === "minified" ? "vubox-minified.json" : "vubox-formatted.json",
+            "application/json;charset=utf-8"
+        );
+        showToast(j.downloadedNotice);
     }
+
+    const validationMessage =
+        validation.status === "invalid"
+            ? validation.line
+                ? `${j.invalidPrefix} ${j.errorAtLine
+                      .replace("{line}", String(validation.line))
+                      .replace("{column}", String(validation.column ?? 1))} — ${validation.error}`
+                : `${j.invalidPrefix} ${validation.error}`
+            : null;
 
     return (
         <div>
@@ -95,6 +153,13 @@ export function JsonTool() {
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
+                    <Dropzone accept=".json,application/json" onFiles={handleFiles}>
+                        <span className="rp-dropzone-name">
+                            {fileName ? j.loadedFile.replace("{name}", fileName) : j.dropPrompt}
+                        </span>
+                        <span className="rp-dropzone-hint">{j.dropHint}</span>
+                    </Dropzone>
+
                     <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                             <label htmlFor="json-raw-input" className="rp-label !mb-0">
@@ -126,25 +191,23 @@ export function JsonTool() {
                             id="json-raw-input"
                             rows={11}
                             value={rawInput}
-                            onChange={(e) => setRawInput(e.target.value)}
+                            onChange={(e) => {
+                                setRawInput(e.target.value);
+                                setFileName(null);
+                                setErrorMsg(null);
+                            }}
                             placeholder={j.placeholder}
                             className="rp-input font-mono text-xs leading-relaxed resize-y"
                         />
 
                         {validation.status === "valid" && (
-                            <p
-                                style={{ color: "var(--color-burnt-rust)" }}
-                                className="mt-2 text-xs font-medium"
-                            >
+                            <p className="rp-success mt-2 text-xs font-medium">
                                 ✓ {j.validMsg}
                             </p>
                         )}
-                        {validation.status === "invalid" && (
-                            <p
-                                style={{ color: "var(--color-burnt-rust)" }}
-                                className="mt-2 text-xs font-medium"
-                            >
-                                {j.invalidPrefix} {validation.error}
+                        {validationMessage && (
+                            <p role="alert" className="rp-alert mt-2 text-xs font-medium">
+                                {validationMessage}
                             </p>
                         )}
                     </div>
@@ -156,24 +219,25 @@ export function JsonTool() {
                                 <button
                                     key={spaces}
                                     type="button"
-                                    onClick={() => setIndent(spaces)}
+                                    onClick={() => handleIndentChange(spaces)}
                                     className={`rp-chip ${indent === spaces ? "is-active" : ""}`}
                                 >
                                     {spaces} {j.spacesUnit}
                                 </button>
                             ))}
+                            <button
+                                type="button"
+                                aria-pressed={sortKeys}
+                                onClick={handleToggleSortKeys}
+                                className={`rp-chip ${sortKeys ? "is-active" : ""}`}
+                            >
+                                {sortKeys ? "✓ " : ""}
+                                {j.sortKeysLabel}
+                            </button>
                         </div>
                     </div>
 
-                    {errorMsg && (
-                        <p
-                            role="alert"
-                            style={{ color: "var(--color-burnt-rust)" }}
-                            className="text-xs font-medium"
-                        >
-                            {errorMsg}
-                        </p>
-                    )}
+                    <FieldError message={errorMsg} />
 
                     <div className="rp-btn-row">
                         <button
@@ -193,20 +257,17 @@ export function JsonTool() {
                     </div>
                 </div>
 
-                <div className="rp-card-coral rp-result-sticky">
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                            {j.resultTitle}
-                        </span>
-                        <span className="text-xs font-medium opacity-80">
-                            {modeLabel === "formatted"
-                                ? j.statusFormatted.replace("{indent}", String(indent))
-                                : modeLabel === "minified"
-                                    ? j.statusMinified
-                                    : j.statusWaiting}
-                        </span>
-                    </div>
-
+                <ResultPanel
+                    title={j.resultTitle}
+                    meta={
+                        modeLabel === "formatted"
+                            ? j.statusFormatted.replace("{indent}", String(indent))
+                            : modeLabel === "minified"
+                                ? j.statusMinified
+                                : j.statusWaiting
+                    }
+                    notice={notice}
+                >
                     <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
                         {output ? (
                             <pre
@@ -245,17 +306,7 @@ export function JsonTool() {
                             {j.downloadBtn}
                         </button>
                     </div>
-
-                    {notice && (
-                        <p
-                            role="status"
-                            aria-live="polite"
-                            className="mt-3 text-center text-xs font-semibold"
-                        >
-                            {notice}
-                        </p>
-                    )}
-                </div>
+                </ResultPanel>
             </div>
 
             <aside className="rp-note-card" aria-label={j.noteAriaLabel}>

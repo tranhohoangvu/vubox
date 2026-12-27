@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppProviders";
-import { createZipBlob, triggerBlobDownload } from "@/lib/zip";
+import { Dropzone } from "@/components/ui/Dropzone";
+import { FieldError } from "@/components/ui/FieldError";
+import { downloadBlob } from "@/lib/download";
+import { createZipBlob } from "@/lib/zip";
 import {
     cutPdfPages,
     formatPagesToRanges,
@@ -31,11 +34,9 @@ export function PdfToolsWorkspace() {
     const { t } = useApp();
     const w = t.pdfWorkspace;
 
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
     const renderRunIdRef = useRef(0);
 
     const [mode, setMode] = useState<PdfMode>("cut");
-    const [isDragging, setIsDragging] = useState(false);
 
     const [singleFile, setSingleFile] = useState<File | null>(null);
     const [singlePageCount, setSinglePageCount] = useState<number>(0);
@@ -170,14 +171,13 @@ export function PdfToolsWorkspace() {
         setMergeItems((prev) => [...prev, ...entries]);
     };
 
-    const handleFilesSelected = async (fileList: FileList | null) => {
-        if (!fileList || fileList.length === 0) return;
-        const arr = Array.from(fileList);
+    const handleFilesSelected = async (files: File[]) => {
+        if (files.length === 0) return;
 
         if (mode === "merge") {
-            await appendMergePdfs(arr);
+            await appendMergePdfs(files);
         } else {
-            await loadSinglePdf(arr[0]);
+            await loadSinglePdf(files[0]);
         }
     };
 
@@ -279,7 +279,6 @@ export function PdfToolsWorkspace() {
         setSelectedResultId(null);
         setStatusMessage(null);
         setErrorMessage(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
     const handleRun = async () => {
@@ -353,7 +352,7 @@ export function PdfToolsWorkspace() {
     const handleDownloadAll = async () => {
         if (results.length === 0 || isZipping) return;
         if (results.length === 1) {
-            triggerBlobDownload(results[0].blob, results[0].fileName);
+            downloadBlob(results[0].blob, results[0].fileName);
             setStatusMessage(w.downloadedBatchNotice.replace("{count}", "1"));
             return;
         }
@@ -364,7 +363,7 @@ export function PdfToolsWorkspace() {
             const zipBlob = await createZipBlob(
                 results.map((item) => ({ fileName: item.fileName, blob: item.blob }))
             );
-            triggerBlobDownload(zipBlob, "vubox-pdf-output.zip");
+            downloadBlob(zipBlob, "vubox-pdf-output.zip");
             setStatusMessage(w.downloadedZipNotice.replace("{count}", String(results.length)));
         } catch {
             setErrorMessage(w.zipErrorNotice);
@@ -446,36 +445,10 @@ export function PdfToolsWorkspace() {
                                 )}
                             </div>
 
-                            <input
-                                ref={fileInputRef}
-                                type="file"
+                            <Dropzone
                                 accept="application/pdf,.pdf"
                                 multiple={mode === "merge"}
-                                onChange={(e) => handleFilesSelected(e.target.files)}
-                                className="hidden"
-                            />
-
-                            <div
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => fileInputRef.current?.click()}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter" || e.key === " ") {
-                                        e.preventDefault();
-                                        fileInputRef.current?.click();
-                                    }
-                                }}
-                                onDragOver={(e) => {
-                                    e.preventDefault();
-                                    setIsDragging(true);
-                                }}
-                                onDragLeave={() => setIsDragging(false)}
-                                onDrop={(e) => {
-                                    e.preventDefault();
-                                    setIsDragging(false);
-                                    handleFilesSelected(e.dataTransfer.files);
-                                }}
-                                className={`rp-dropzone ${isDragging ? "is-dragging" : ""}`}
+                                onFiles={handleFilesSelected}
                             >
                                 {mode !== "merge" && singleFile ? (
                                     <>
@@ -501,7 +474,7 @@ export function PdfToolsWorkspace() {
                                         <div className="rp-dropzone-hint">{w.dropHint}</div>
                                     </>
                                 )}
-                            </div>
+                            </Dropzone>
                         </div>
 
                         {mode === "cut" && (
@@ -600,15 +573,7 @@ export function PdfToolsWorkspace() {
                             />
                         )}
 
-                        {errorMessage && (
-                            <p
-                                role="alert"
-                                style={{ color: "var(--color-burnt-rust)" }}
-                                className="text-xs font-medium"
-                            >
-                                {errorMessage}
-                            </p>
-                        )}
+                        <FieldError message={errorMessage} />
 
                         <button
                             type="button"
@@ -634,7 +599,7 @@ export function PdfToolsWorkspace() {
                     statusMessage={statusMessage}
                     copy={w}
                     onSelectResult={setSelectedResultId}
-                    onDownloadOne={(item) => triggerBlobDownload(item.blob, item.fileName)}
+                    onDownloadOne={(item) => downloadBlob(item.blob, item.fileName)}
                     onDownloadAll={handleDownloadAll}
                     isZipping={isZipping}
                 />

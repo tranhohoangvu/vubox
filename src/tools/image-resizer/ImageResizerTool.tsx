@@ -1,8 +1,12 @@
 "use client";
 
-import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/context/AppProviders";
-import { createZipBlob, triggerBlobDownload } from "@/lib/zip";
+import { Dropzone } from "@/components/ui/Dropzone";
+import { ResultPanel } from "@/components/ui/ResultPanel";
+import { useToast } from "@/hooks/useToast";
+import { downloadBlob } from "@/lib/download";
+import { createZipBlob } from "@/lib/zip";
 import {
     BatchFitMode,
     calcHeightFromWidth,
@@ -40,12 +44,10 @@ export function ImageResizerTool() {
     const [quality, setQuality] = useState<number>(0.9);
 
     const [results, setResults] = useState<ResizeImageResult[]>([]);
-    const [isDragging, setIsDragging] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [isZipping, setIsZipping] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
-    const [notice, setNotice] = useState("");
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const { notice, showToast } = useToast(2200);
 
     async function applyFileDimensions(file: File, keepCurrentLock = true) {
         try {
@@ -63,25 +65,14 @@ export function ImageResizerTool() {
         }
     }
 
-    function addFiles(picked: FileList | null) {
-        if (!picked) return;
-        const valid = Array.from(picked).filter((f) => f.type.startsWith("image/"));
+    function addFiles(picked: File[]) {
+        const valid = picked.filter((f) => f.type.startsWith("image/"));
         if (valid.length === 0) return;
 
         setErrorMsg(null);
         setFiles(valid);
         setSelectedIndex(0);
         void applyFileDimensions(valid[0], true);
-    }
-
-    function onChange(e: ChangeEvent<HTMLInputElement>) {
-        addFiles(e.target.files);
-    }
-
-    function onDrop(e: DragEvent<HTMLLabelElement>) {
-        e.preventDefault();
-        setIsDragging(false);
-        addFiles(e.dataTransfer.files);
     }
 
     function clearFiles() {
@@ -91,9 +82,6 @@ export function ImageResizerTool() {
         setOriginalDims(null);
         setErrorMsg(null);
         setIsProcessing(false);
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-        }
     }
 
     function handleWidthChange(raw: string) {
@@ -204,20 +192,15 @@ export function ImageResizerTool() {
         r.partialErrorNotice,
     ]);
 
-    function flashNotice(message: string) {
-        setNotice(message);
-        window.setTimeout(() => setNotice(""), 2200);
-    }
-
     function downloadItem(item: ResizeImageResult) {
-        triggerBlobDownload(item.blob, item.outputName);
+        downloadBlob(item.blob, item.outputName);
     }
 
     async function downloadAll() {
         if (results.length === 0 || isZipping) return;
         if (results.length === 1) {
             downloadItem(results[0]);
-            flashNotice(r.downloadedBatchNotice.replace("{count}", "1"));
+            showToast(r.downloadedBatchNotice.replace("{count}", "1"));
             return;
         }
 
@@ -227,8 +210,8 @@ export function ImageResizerTool() {
             const zipBlob = await createZipBlob(
                 results.map((item) => ({ fileName: item.outputName, blob: item.blob }))
             );
-            triggerBlobDownload(zipBlob, "vubox-resized-images.zip");
-            flashNotice(r.downloadedZipNotice.replace("{count}", String(results.length)));
+            downloadBlob(zipBlob, "vubox-resized-images.zip");
+            showToast(r.downloadedZipNotice.replace("{count}", String(results.length)));
         } catch {
             setErrorMsg(r.zipErrorNotice);
         } finally {
@@ -273,15 +256,7 @@ export function ImageResizerTool() {
                             )}
                         </div>
 
-                        <label
-                            onDragOver={(e) => {
-                                e.preventDefault();
-                                setIsDragging(true);
-                            }}
-                            onDragLeave={() => setIsDragging(false)}
-                            onDrop={onDrop}
-                            className={`rp-dropzone ${isDragging ? "is-dragging" : ""}`}
-                        >
+                        <Dropzone accept="image/*" multiple onFiles={addFiles}>
                             <span className="rp-dropzone-name">
                                 {files.length === 0
                                     ? r.dropPrompt
@@ -299,15 +274,7 @@ export function ImageResizerTool() {
                                     )
                                     : r.emptySub}
                             </span>
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/*"
-                                multiple
-                                onChange={onChange}
-                                className="hidden"
-                            />
-                        </label>
+                        </Dropzone>
 
                         {files.length > 0 && (
                             <div
@@ -498,16 +465,6 @@ export function ImageResizerTool() {
                         </p>
                     )}
 
-                    {errorMsg && (
-                        <p
-                            role="alert"
-                            style={{ color: "var(--color-burnt-rust)" }}
-                            className="text-xs font-medium"
-                        >
-                            {errorMsg}
-                        </p>
-                    )}
-
                     {results.length > 1 && (
                         <div>
                             <span className="rp-label">
@@ -555,33 +512,32 @@ export function ImageResizerTool() {
                     )}
                 </div>
 
-                <div className="rp-card-coral rp-result-sticky">
-                    <div
-                        style={{ color: "var(--color-ink-black)" }}
-                        className="space-y-1 text-xs font-medium"
+                <ResultPanel
+                    title={
+                        activeItem
+                            ? `${activeItem.inputFormat} → ${formatLabel}`
+                            : r.previewTitle
+                    }
+                    meta={
+                        activeItem
+                            ? `${activeItem.width} × ${activeItem.height}px`
+                            : r.noImageDash
+                    }
+                    error={errorMsg}
+                    notice={notice}
+                >
+                    <p
+                        style={{ color: "var(--color-pewter)" }}
+                        className="text-xs font-medium"
                     >
-                        <div className="flex items-center justify-between gap-2">
-                            <span>
-                                {activeItem
-                                    ? `${activeItem.inputFormat} → ${formatLabel}`
-                                    : r.previewTitle}
-                            </span>
-                            <span style={{ color: "var(--color-pewter)" }}>
-                                {activeItem
-                                    ? `${activeItem.width} × ${activeItem.height}px`
-                                    : r.noImageDash}
-                            </span>
-                        </div>
-                        <div style={{ color: "var(--color-pewter)" }}>
-                            {activeItem
-                                ? r.sizeLine
-                                    .replace("{origW}", String(activeItem.originalWidth))
-                                    .replace("{origH}", String(activeItem.originalHeight))
-                                    .replace("{from}", formatBytes(activeItem.originalSize))
-                                    .replace("{to}", formatBytes(activeItem.resizedSize))
-                                : r.noImageSize}
-                        </div>
-                    </div>
+                        {activeItem
+                            ? r.sizeLine
+                                .replace("{origW}", String(activeItem.originalWidth))
+                                .replace("{origH}", String(activeItem.originalHeight))
+                                .replace("{from}", formatBytes(activeItem.originalSize))
+                                .replace("{to}", formatBytes(activeItem.resizedSize))
+                            : r.noImageSize}
+                    </p>
 
                     <div className="rp-preview-frame">
                         {activeItem && previewUrl ? (
@@ -627,18 +583,7 @@ export function ImageResizerTool() {
                                 : r.downloadGeneric}
                         </button>
                     )}
-
-                    {notice && (
-                        <p
-                            role="status"
-                            aria-live="polite"
-                            style={{ color: "var(--color-ink-black)" }}
-                            className="mt-3 text-center text-xs font-medium"
-                        >
-                            {notice}
-                        </p>
-                    )}
-                </div>
+                </ResultPanel>
             </div>
 
             <aside className="rp-note-card" aria-label={r.noteAriaLabel}>

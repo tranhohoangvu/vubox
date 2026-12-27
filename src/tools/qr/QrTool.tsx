@@ -9,6 +9,10 @@ import {
     WifiEncryption,
 } from "./qr-engine";
 import { AppSelect } from "@/components/ui/AppSelect";
+import { FieldError } from "@/components/ui/FieldError";
+import { ResultPanel } from "@/components/ui/ResultPanel";
+import { useToast } from "@/hooks/useToast";
+import { downloadBlob, downloadUrl } from "@/lib/download";
 
 const SIZES = [512, 1024, 2048];
 
@@ -36,7 +40,7 @@ export function QrTool() {
     const [fgColor, setFgColor] = useState("#0e0e0f");
     const [bgColor, setBgColor] = useState("#ffffff");
     const [size, setSize] = useState<number>(512);
-    const [notice, setNotice] = useState("");
+    const { notice, showToast } = useToast(2200);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     const [qrData, setQrData] = useState<{
@@ -84,11 +88,6 @@ export function QrTool() {
         };
     }, [mode, input, ssid, wifiPassword, encryption, wifiHidden, fgColor, bgColor, size, q.generateError]);
 
-    function flashNotice(msg: string) {
-        setNotice(msg);
-        window.setTimeout(() => setNotice(""), 2200);
-    }
-
     function resetColors() {
         setFgColor("#0e0e0f");
         setBgColor("#ffffff");
@@ -101,22 +100,14 @@ export function QrTool() {
     function download(format: "png" | "svg") {
         if (!qrData) return;
         if (format === "png") {
-            const a = document.createElement("a");
-            a.href = qrData.pngDataUrl;
-            a.download = `vubox-qr-${size}px.png`;
-            a.click();
+            downloadUrl(qrData.pngDataUrl, `vubox-qr-${size}px.png`);
         } else {
-            const blob = new Blob([qrData.svgString], {
-                type: "image/svg+xml;charset=utf-8",
-            });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "vubox-qr.svg";
-            a.click();
-            URL.revokeObjectURL(url);
+            downloadBlob(
+                new Blob([qrData.svgString], { type: "image/svg+xml;charset=utf-8" }),
+                "vubox-qr.svg"
+            );
         }
-        flashNotice(q.downloadedNotice.replace("{format}", format.toUpperCase()));
+        showToast(q.downloadedNotice.replace("{format}", format.toUpperCase()));
     }
 
     async function copyImage() {
@@ -127,9 +118,9 @@ export function QrTool() {
             await navigator.clipboard.write([
                 new ClipboardItem({ [blob.type]: blob }),
             ]);
-            flashNotice(q.copiedNotice);
+            showToast(q.copiedNotice);
         } catch {
-            flashNotice(q.copyUnsupportedNotice);
+            showToast(q.copyUnsupportedNotice);
         }
     }
 
@@ -257,13 +248,7 @@ export function QrTool() {
                                 className="rp-input"
                             />
                             {mode === "url" && input.trim().length > 0 && !urlCheck.valid && (
-                                <p
-                                    role="alert"
-                                    style={{ color: "var(--color-burnt-rust)" }}
-                                    className="mt-2 text-xs"
-                                >
-                                    {q.invalidUrl}
-                                </p>
+                                <FieldError message={q.invalidUrl} className="mt-2" />
                             )}
                         </div>
                     )}
@@ -394,15 +379,12 @@ export function QrTool() {
                     </div>
                 </div>
 
-                <div className="rp-card-coral rp-result-sticky">
-                    <div
-                        style={{ color: "var(--color-ink-black)" }}
-                        className="flex items-center justify-between text-xs font-medium"
-                    >
-                        <span>{q.previewTitle}</span>
-                        <span>{size} × {size}px</span>
-                    </div>
-
+                <ResultPanel
+                    title={q.previewTitle}
+                    meta={`${size} × ${size}px`}
+                    error={errorMsg}
+                    notice={notice}
+                >
                     <div className="rp-preview-frame">
                         {qrData?.pngDataUrl ? (
                             <img src={qrData.pngDataUrl} alt={q.previewAlt} />
@@ -449,28 +431,7 @@ export function QrTool() {
                             {q.copyImage}
                         </button>
                     </div>
-
-                    {errorMsg && (
-                        <p
-                            role="alert"
-                            style={{ color: "var(--color-burnt-rust)" }}
-                            className="mt-3 text-center text-xs font-medium"
-                        >
-                            {errorMsg}
-                        </p>
-                    )}
-
-                    {notice && (
-                        <p
-                            role="status"
-                            aria-live="polite"
-                            style={{ color: "var(--color-ink-black)" }}
-                            className="mt-3 text-center text-xs font-medium"
-                        >
-                            {notice}
-                        </p>
-                    )}
-                </div>
+                </ResultPanel>
             </div>
         </div>
     );

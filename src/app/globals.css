@@ -21,6 +21,10 @@
   --color-chip-dot-inner: rgba(255, 255, 255, 0.7);
   --color-chip-dot-shadow: rgba(14, 14, 15, 0.16);
   --color-focus-ring: #0e0e0f;
+  --color-error: #b42318;
+  --color-success: #166534;
+  --color-info: #1d4ed8;
+  --color-warning: #b45309;
 
   --color-nav-bg: rgba(250, 246, 241, 0.92);
   --color-card-soft: #f2ede6;
@@ -48,6 +52,10 @@
   --color-chip-dot-inner: rgba(17, 17, 18, 0.5);
   --color-chip-dot-shadow: rgba(244, 244, 245, 0.22);
   --color-focus-ring: #ff9270;
+  --color-error: #fca5a5;
+  --color-success: #86efac;
+  --color-info: #93c5fd;
+  --color-warning: #fcd34d;
   --color-nav-bg: rgba(17, 17, 18, 0.9);
   --color-card-soft: #222227;
   --color-coral-start: #2b1d19;
@@ -698,6 +706,61 @@ body {
   width: 100%;
   min-width: 0;
   max-width: 100%;
+}
+
+.rp-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rp-result-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.75;
+}
+
+.rp-result-meta {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.rp-alert {
+  color: var(--color-error);
+}
+
+.rp-success {
+  color: var(--color-success);
+}
+
+.rp-info {
+  color: var(--color-info);
+}
+
+.rp-toast {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.rp-entropy-track {
+  height: 8px;
+  width: 100%;
+  border-radius: 9999px;
+  background-color: var(--color-sand);
+  overflow: hidden;
+}
+
+.rp-entropy-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 180ms ease, background-color 180ms ease;
 }
 
 .rp-stack {

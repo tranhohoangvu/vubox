@@ -1,5 +1,6 @@
 "use client";
 
+import { ResultPanel } from "@/components/ui/ResultPanel";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { PdfOutputItem } from "./engine";
 
@@ -33,18 +34,15 @@ export function PdfResultPanel({
     isZipping = false,
 }: PdfResultPanelProps) {
     return (
-        <div className="rp-card-coral rp-result-sticky">
-            <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                    {copy.resultTitle}
-                </span>
-                {results.length > 0 && (
-                    <span className="text-xs font-medium opacity-80">
-                        {copy.resultCount.replace("{count}", String(results.length))}
-                    </span>
-                )}
-            </div>
-
+        <ResultPanel
+            title={copy.resultTitle}
+            meta={
+                results.length > 0
+                    ? copy.resultCount.replace("{count}", String(results.length))
+                    : undefined
+            }
+            notice={statusMessage ?? undefined}
+        >
             {results.length > 1 && (
                 <div className="mt-3 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
                     {results.map((item) => {
@@ -102,16 +100,6 @@ export function PdfResultPanel({
                     {copy.downloadAll.replace("{count}", String(results.length))}
                 </button>
             </div>
-
-            {statusMessage && (
-                <p
-                    role="status"
-                    aria-live="polite"
-                    className="mt-3 text-xs font-semibold text-center"
-                >
-                    {statusMessage}
-                </p>
-            )}
-        </div>
+        </ResultPanel>
     );
 }

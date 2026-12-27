@@ -1,8 +1,12 @@
 "use client";
 
-import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/context/AppProviders";
-import { createZipBlob, triggerBlobDownload } from "@/lib/zip";
+import { Dropzone } from "@/components/ui/Dropzone";
+import { ResultPanel } from "@/components/ui/ResultPanel";
+import { useToast } from "@/hooks/useToast";
+import { downloadBlob } from "@/lib/download";
+import { createZipBlob } from "@/lib/zip";
 import {
     ConvertedImageItem,
     convertSingleImage,
@@ -26,12 +30,10 @@ export function ImageConverterTool() {
     const [quality, setQuality] = useState<number>(0.85);
     const [results, setResults] = useState<ConvertedImageItem[]>([]);
     const [selectedIndex, setSelectedIndex] = useState<number>(0);
-    const [isDragging, setIsDragging] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [isZipping, setIsZipping] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
-    const [notice, setNotice] = useState("");
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const { notice, showToast } = useToast(2200);
 
     useEffect(() => {
         if (files.length === 0) {
@@ -86,23 +88,12 @@ export function ImageConverterTool() {
         };
     }, [files, targetFormat, quality, c.errorNotice, c.partialErrorNotice]);
 
-    function addFiles(picked: FileList | null) {
-        if (!picked) return;
-        const valid = Array.from(picked).filter((f) => f.type.startsWith("image/"));
+    function addFiles(picked: File[]) {
+        const valid = picked.filter((f) => f.type.startsWith("image/"));
         if (valid.length === 0) return;
         setErrorMsg(null);
         setFiles(valid);
         setSelectedIndex(0);
-    }
-
-    function onChange(e: ChangeEvent<HTMLInputElement>) {
-        addFiles(e.target.files);
-    }
-
-    function onDrop(e: DragEvent<HTMLLabelElement>) {
-        e.preventDefault();
-        setIsDragging(false);
-        addFiles(e.dataTransfer.files);
     }
 
     function clearFiles() {
@@ -111,25 +102,17 @@ export function ImageConverterTool() {
         setSelectedIndex(0);
         setErrorMsg(null);
         setIsProcessing(false);
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-        }
-    }
-
-    function flashNotice(message: string) {
-        setNotice(message);
-        window.setTimeout(() => setNotice(""), 2200);
     }
 
     function downloadItem(item: ConvertedImageItem) {
-        triggerBlobDownload(item.blob, item.outputName);
+        downloadBlob(item.blob, item.outputName);
     }
 
     async function downloadAll() {
         if (results.length === 0 || isZipping) return;
         if (results.length === 1) {
             downloadItem(results[0]);
-            flashNotice(c.downloadedBatchNotice.replace("{count}", "1"));
+            showToast(c.downloadedBatchNotice.replace("{count}", "1"));
             return;
         }
 
@@ -139,8 +122,8 @@ export function ImageConverterTool() {
             const zipBlob = await createZipBlob(
                 results.map((item) => ({ fileName: item.outputName, blob: item.blob }))
             );
-            triggerBlobDownload(zipBlob, "vubox-converted-images.zip");
-            flashNotice(c.downloadedZipNotice.replace("{count}", String(results.length)));
+            downloadBlob(zipBlob, "vubox-converted-images.zip");
+            showToast(c.downloadedZipNotice.replace("{count}", String(results.length)));
         } catch {
             setErrorMsg(c.zipErrorNotice);
         } finally {
@@ -194,15 +177,7 @@ export function ImageConverterTool() {
                             )}
                         </div>
 
-                        <label
-                            onDragOver={(e) => {
-                                e.preventDefault();
-                                setIsDragging(true);
-                            }}
-                            onDragLeave={() => setIsDragging(false)}
-                            onDrop={onDrop}
-                            className={`rp-dropzone ${isDragging ? "is-dragging" : ""}`}
-                        >
+                        <Dropzone accept="image/*" multiple onFiles={addFiles}>
                             <span className="rp-dropzone-name">
                                 {files.length === 0
                                     ? c.dropPrompt
@@ -220,15 +195,7 @@ export function ImageConverterTool() {
                                     )
                                     : c.emptySub}
                             </span>
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/*"
-                                multiple
-                                onChange={onChange}
-                                className="hidden"
-                            />
-                        </label>
+                        </Dropzone>
 
                         {files.length > 0 && (
                             <p
@@ -295,16 +262,6 @@ export function ImageConverterTool() {
                         </p>
                     )}
 
-                    {errorMsg && (
-                        <p
-                            role="alert"
-                            style={{ color: "var(--color-burnt-rust)" }}
-                            className="text-xs font-medium"
-                        >
-                            {errorMsg}
-                        </p>
-                    )}
-
                     {results.length > 1 && (
                         <div>
                             <span className="rp-label">
@@ -353,37 +310,36 @@ export function ImageConverterTool() {
                     )}
                 </div>
 
-                <div className="rp-card-coral rp-result-sticky">
-                    <div
-                        style={{ color: "var(--color-ink-black)" }}
-                        className="space-y-1 text-xs font-medium"
+                <ResultPanel
+                    title={
+                        activeItem
+                            ? `${activeItem.inputFormat} → ${formatLabel}`
+                            : c.previewTitle
+                    }
+                    meta={
+                        activeItem
+                            ? `${activeItem.width} × ${activeItem.height}px`
+                            : c.noImageDash
+                    }
+                    error={errorMsg}
+                    notice={notice}
+                >
+                    <p
+                        style={{ color: "var(--color-pewter)" }}
+                        className="text-xs font-medium"
                     >
-                        <div className="flex items-center justify-between gap-2">
-                            <span>
-                                {activeItem
-                                    ? `${activeItem.inputFormat} → ${formatLabel}`
-                                    : c.previewTitle}
-                            </span>
-                            <span style={{ color: "var(--color-pewter)" }}>
-                                {activeItem
-                                    ? `${activeItem.width} × ${activeItem.height}px`
-                                    : c.noImageDash}
-                            </span>
-                        </div>
-                        <div style={{ color: "var(--color-pewter)" }}>
-                            {activeItem
-                                ? c.sizeLine
-                                    .replace("{from}", formatBytes(activeItem.originalSize))
-                                    .replace("{to}", formatBytes(activeItem.convertedSize))
-                                    .replace(
-                                        "{diff}",
-                                        diffPercent !== null
-                                            ? ` (${diffPercent > 0 ? `+${diffPercent}%` : `${diffPercent}%`})`
-                                            : ""
-                                    )
-                                : c.noImageSize}
-                        </div>
-                    </div>
+                        {activeItem
+                            ? c.sizeLine
+                                .replace("{from}", formatBytes(activeItem.originalSize))
+                                .replace("{to}", formatBytes(activeItem.convertedSize))
+                                .replace(
+                                    "{diff}",
+                                    diffPercent !== null
+                                        ? ` (${diffPercent > 0 ? `+${diffPercent}%` : `${diffPercent}%`})`
+                                        : ""
+                                )
+                            : c.noImageSize}
+                    </p>
 
                     <div className="rp-preview-frame">
                         {activeItem && previewUrl ? (
@@ -429,18 +385,7 @@ export function ImageConverterTool() {
                                 : c.downloadGeneric}
                         </button>
                     )}
-
-                    {notice && (
-                        <p
-                            role="status"
-                            aria-live="polite"
-                            style={{ color: "var(--color-ink-black)" }}
-                            className="mt-3 text-center text-xs font-medium"
-                        >
-                            {notice}
-                        </p>
-                    )}
-                </div>
+                </ResultPanel>
             </div>
 
             <aside className="rp-note-card" aria-label={c.noteAriaLabel}>

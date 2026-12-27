@@ -10,7 +10,12 @@ export interface TextStats {
     charsNoSpaces: number;
     words: number;
     lines: number;
+    sentences: number;
+    paragraphs: number;
+    readingSeconds: number;
 }
+
+const WORDS_PER_MINUTE = 200;
 
 export function computeTextStats(sourceText: string): TextStats {
     const charsWithSpaces = sourceText.length;
@@ -18,7 +23,26 @@ export function computeTextStats(sourceText: string): TextStats {
     const trimmed = sourceText.trim();
     const words = trimmed ? trimmed.split(/\s+/).length : 0;
     const lines = sourceText ? sourceText.split("\n").length : 0;
-    return { charsWithSpaces, charsNoSpaces, words, lines };
+    const sentences = trimmed
+        ? trimmed.split(/[.!?…]+/).filter((part) => part.trim().length > 0).length
+        : 0;
+    const paragraphs = trimmed
+        ? trimmed.split(/\n\s*\n+/).filter((part) => part.trim().length > 0).length
+        : 0;
+    const readingSeconds =
+        words === 0
+            ? 0
+            : Math.max(1, Math.round((words / WORDS_PER_MINUTE) * 60));
+
+    return {
+        charsWithSpaces,
+        charsNoSpaces,
+        words,
+        lines,
+        sentences,
+        paragraphs,
+        readingSeconds,
+    };
 }
 
 export function toVietnameseSlug(input: string): string {

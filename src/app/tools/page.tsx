@@ -10,6 +10,7 @@ import {
 } from "@/tools/registry";
 import { ToolIcon } from "@/components/tools/ToolIcon";
 import { useApp } from "@/context/AppProviders";
+import { ArrowRightIcon, SearchIcon } from "@/components/icons";
 
 export default function ToolsDirectoryPage() {
     const { t } = useApp();
@@ -28,7 +29,10 @@ export default function ToolsDirectoryPage() {
                 copy.name,
                 copy.shortDesc,
                 copy.cardDesc,
+                copy.keywords,
+                t.hub.categories[tool.category],
                 tool.name,
+                tool.id,
                 ...tool.keywords,
             ]
                 .join(" ")
@@ -37,18 +41,22 @@ export default function ToolsDirectoryPage() {
         });
     }, [query, activeCategory, t]);
 
-    return (
-        <main className="lp-wrap">
-            <section className="pt-4 pb-6">
-                <div className="lp-kicker">
-                    <span className="lp-kicker-dot" />
-                    <span>{t.hub.eyebrow}</span>
-                </div>
-                <h1 className="lp-title">{t.hub.title}</h1>
-                <p className="lp-desc">{t.hub.lead}</p>
+    function resetFilters() {
+        setQuery("");
+        setActiveCategory("all");
+    }
 
-                <div className="mt-6 flex flex-col gap-3">
-                    <div className="max-w-md">
+    return (
+        <main className="hub-wrap">
+            <header className="hub-hero">
+                <h1 className="hub-title">{t.hub.title}</h1>
+                <p className="hub-lead">{t.hub.lead}</p>
+            </header>
+
+            <div className="hub-layout">
+                <aside className="hub-aside">
+                    <div className="hub-search">
+                        <SearchIcon size={16} className="hub-search-icon" />
                         <label htmlFor="tools-search" className="sr-only">
                             {t.hub.searchLabel}
                         </label>
@@ -58,17 +66,29 @@ export default function ToolsDirectoryPage() {
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={t.hub.searchPlaceholder}
-                            className="rp-input"
+                            className="hub-input"
+                            autoComplete="off"
+                            spellCheck={false}
                         />
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="rp-chips">
+                    <div>
+                        <span
+                            id="hub-filter-label"
+                            className="rp-eyebrow"
+                        >
+                            {t.hub.filterLabel}
+                        </span>
+                        <div
+                            className="hub-tabs"
+                            role="group"
+                            aria-labelledby="hub-filter-label"
+                        >
                             <button
                                 type="button"
                                 onClick={() => setActiveCategory("all")}
                                 aria-pressed={activeCategory === "all"}
-                                className={`rp-chip ${activeCategory === "all" ? "is-active" : ""}`}
+                                className={`hub-tab${activeCategory === "all" ? " is-active" : ""}`}
                             >
                                 {t.hub.allCategories}
                             </button>
@@ -78,71 +98,85 @@ export default function ToolsDirectoryPage() {
                                     type="button"
                                     onClick={() => setActiveCategory(category)}
                                     aria-pressed={activeCategory === category}
-                                    className={`rp-chip ${activeCategory === category ? "is-active" : ""}`}
+                                    className={`hub-tab${activeCategory === category ? " is-active" : ""}`}
                                 >
                                     {t.hub.categories[category]}
                                 </button>
                             ))}
                         </div>
-
-                        <span
-                            role="status"
-                            aria-live="polite"
-                            style={{ color: "var(--color-pewter)" }}
-                            className="text-xs font-medium"
-                        >
-                            {t.hub.resultCount
-                                .replace("{count}", String(filteredTools.length))
-                                .replace("{total}", String(TOOLS.length))}
-                        </span>
                     </div>
-                </div>
-            </section>
 
-            <section className="pb-10 sm:pb-14 min-w-0">
-                {filteredTools.length === 0 ? (
-                    <div
-                        style={{
-                            backgroundColor: "var(--color-pure-white)",
-                            borderColor: "var(--color-sand)",
-                            color: "var(--color-pewter)",
-                        }}
-                        className="rounded-3xl border px-6 py-12 text-center text-sm"
-                    >
-                        {t.hub.emptySearch}
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                        {filteredTools.map((tool) => {
-                            const copy = getToolCopy(tool.id, t);
-                            const globalIndex = TOOLS.findIndex((item) => item.id === tool.id);
-                            const numberLabel = String(globalIndex + 1).padStart(2, "0");
+                    <p className="hub-count" role="status" aria-live="polite">
+                        {t.hub.resultCount
+                            .replace("{count}", String(filteredTools.length))
+                            .replace("{total}", String(TOOLS.length))}
+                    </p>
 
-                            return (
-                                <Link
-                                    key={tool.id}
-                                    href={tool.href}
-                                    className="lp-bento-card lp-bento-white min-w-0 hover:-translate-y-0.5 hover:border-[var(--color-charcoal)]"
+                    <p className="hub-note">{t.landing.indexNote}</p>
+                </aside>
+
+                <section aria-label={t.hub.title} className="min-w-0">
+                    {filteredTools.length === 0 ? (
+                        <div className="hub-empty" role="status">
+                            <p className="hub-empty-title">{t.hub.emptySearch}</p>
+                            <p className="hub-empty-body">
+                                {t.hub.emptySearchBody}
+                            </p>
+                            <div className="hub-empty-actions">
+                                <button
+                                    type="button"
+                                    onClick={resetFilters}
+                                    className="rp-btn-outline"
                                 >
-                                    <div className="min-w-0">
-                                        <div className="flex items-start gap-2.5 mb-3 min-w-0">
-                                            <span className="shrink-0 mt-0.5">
-                                                <ToolIcon name={tool.icon} size={22} />
+                                    {t.hub.resetFilter}
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="hub-list">
+                            {filteredTools.map((tool) => {
+                                const copy = getToolCopy(tool.id, t);
+
+                                return (
+                                    <Link
+                                        key={tool.id}
+                                        href={tool.href}
+                                        className="hub-row"
+                                    >
+                                        <span
+                                            className="hub-row-icon"
+                                            aria-hidden="true"
+                                        >
+                                            <ToolIcon
+                                                name={tool.icon}
+                                                size={21}
+                                            />
+                                        </span>
+                                        <span className="hub-row-body">
+                                            <h2 className="hub-row-title">
+                                                {copy.name}
+                                            </h2>
+                                            <p className="hub-row-desc">
+                                                {copy.cardDesc}
+                                            </p>
+                                            <span className="hub-row-meta">
+                                                {t.hub.categories[tool.category]}{" "}
+                                                · {copy.shortDesc}
                                             </span>
-                                            <span className="lp-bento-eyebrow !mb-0 min-w-0 break-words">
-                                                {numberLabel} · {t.hub.categories[tool.category]}
-                                            </span>
-                                        </div>
-                                        <h2 className="lp-bento-sub break-words">{copy.name}</h2>
-                                        <p className="lp-bento-copy break-words">{copy.cardDesc}</p>
-                                    </div>
-                                    <div className="lp-bento-action">{t.hub.openTool}</div>
-                                </Link>
-                            );
-                        })}
-                    </div>
-                )}
-            </section>
+                                        </span>
+                                        <span
+                                            className="hub-row-arrow"
+                                            aria-hidden="true"
+                                        >
+                                            <ArrowRightIcon size={16} />
+                                        </span>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
+            </div>
         </main>
     );
 }

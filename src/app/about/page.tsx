@@ -2,48 +2,182 @@
 
 import Link from "next/link";
 import { useApp } from "@/context/AppProviders";
+import { ArrowRightIcon, ShieldIcon } from "@/components/icons";
 
 export default function AboutPage() {
     const { t } = useApp();
     const a = t.about;
 
-    return (
-        <div className="lp-wrap">
-            <section className="max-w-2xl">
-                <div className="rp-eyebrow">{a.eyebrow}</div>
-                <h1 className="rp-display">{a.title}</h1>
-                <p className="rp-lead">{a.lead}</p>
+    const principles = [
+        {
+            label: a.card1Eyebrow,
+            title: a.card1Title,
+            body: a.card1Copy,
+        },
+        {
+            label: a.card2Eyebrow,
+            title: a.card2Title,
+            body: a.card2Copy,
+        },
+        {
+            label: a.card3Eyebrow,
+            title: a.card3Title,
+            body: a.card3Copy,
+        },
+    ];
 
-                <Link href="/tools" className="rp-btn-primary inline-flex items-center">
-                    {a.ctaTools}
+    const colophon = [
+        { label: a.colophonFontLabel, value: a.colophonFontValue },
+        { label: a.colophonStackLabel, value: a.colophonStackValue },
+        { label: a.colophonIconLabel, value: a.colophonIconValue },
+        { label: a.colophonStorageLabel, value: a.colophonStorageValue },
+        { label: a.colophonVersionLabel, value: a.colophonVersionValue },
+    ];
+
+    return (
+        <main className="about-wrap">
+            <header className="about-hero">
+                <div>
+                    <h1 className="about-title">{a.title}</h1>
+                    <div className="about-hero-actions">
+                        <Link href="/tools" className="rp-btn-primary">
+                            {a.ctaTools}
+                            <ArrowRightIcon size={16} />
+                        </Link>
+                        <Link href="/#how-it-works" className="rp-btn-outline">
+                            {a.ctaHow}
+                        </Link>
+                    </div>
+                </div>
+                <p className="about-lead">{a.lead}</p>
+            </header>
+
+            <section
+                className="about-section"
+                aria-labelledby="about-principles-title"
+            >
+                <h2
+                    id="about-principles-title"
+                    className="about-section-title"
+                >
+                    {a.principlesTitle}
+                </h2>
+                <div className="about-principles">
+                    {principles.map((principle) => (
+                        <div
+                            key={principle.label}
+                            className="about-principle"
+                        >
+                            <span className="about-principle-label">
+                                {principle.label}
+                            </span>
+                            <h3 className="about-principle-title">
+                                {principle.title}
+                            </h3>
+                            <p className="about-principle-body">
+                                {principle.body}
+                            </p>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            <section
+                className="about-section"
+                aria-labelledby="about-arch-title"
+            >
+                <h2 id="about-arch-title" className="about-section-title">
+                    {a.architectureTitle}
+                </h2>
+                <p className="about-arch-lead">{a.architectureLead}</p>
+
+                <div
+                    className="about-diagram"
+                    role="group"
+                    aria-label={a.diagramAria}
+                >
+                    <div className="about-arch-flow">
+                        <div className="about-arch-node">
+                            <span className="about-arch-node-label">
+                                {a.nodeBrowserLabel}
+                            </span>
+                            <h3 className="about-arch-node-title">
+                                {a.nodeBrowserTitle}
+                            </h3>
+                            <p className="about-arch-node-body">
+                                {a.nodeBrowserBody}
+                            </p>
+                        </div>
+                        <span className="about-arch-link" aria-hidden="true">
+                            <ArrowRightIcon size={18} />
+                        </span>
+                        <div className="about-arch-node is-accent">
+                            <span className="about-arch-node-label">
+                                {a.nodeEngineLabel}
+                            </span>
+                            <h3 className="about-arch-node-title">
+                                {a.nodeEngineTitle}
+                            </h3>
+                            <p className="about-arch-node-body">
+                                {a.nodeEngineBody}
+                            </p>
+                        </div>
+                        <span className="about-arch-link" aria-hidden="true">
+                            <ArrowRightIcon size={18} />
+                        </span>
+                        <div className="about-arch-node">
+                            <span className="about-arch-node-label">
+                                {a.nodeOutputLabel}
+                            </span>
+                            <h3 className="about-arch-node-title">
+                                {a.nodeOutputTitle}
+                            </h3>
+                            <p className="about-arch-node-body">
+                                {a.nodeOutputBody}
+                            </p>
+                        </div>
+                    </div>
+                    <p className="about-arch-noserver">
+                        <ShieldIcon size={15} />
+                        {a.archNoServer}
+                    </p>
+                </div>
+            </section>
+
+            <section
+                className="about-section"
+                aria-labelledby="about-colophon-title"
+            >
+                <h2
+                    id="about-colophon-title"
+                    className="about-section-title"
+                >
+                    {a.colophonTitle}
+                </h2>
+                <dl className="about-colophon">
+                    {colophon.map((row) => (
+                        <div key={row.label} className="about-colophon-row">
+                            <dt className="about-colophon-label">
+                                {row.label}
+                            </dt>
+                            <dd className="about-colophon-value">{row.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </section>
+
+            <section
+                className="about-close"
+                aria-labelledby="about-close-title"
+            >
+                <h2 id="about-close-title" className="about-close-title">
+                    {a.closeTitle}
+                </h2>
+                <Link href="/tools" className="rp-btn-primary">
+                    {a.closeCta}
+                    <ArrowRightIcon size={16} />
                 </Link>
             </section>
-
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-12">
-                <div className="lp-bento-card lp-bento-peach">
-                    <div>
-                        <span className="lp-bento-eyebrow">{a.card1Eyebrow}</span>
-                        <h2 className="lp-bento-sub">{a.card1Title}</h2>
-                        <p className="lp-bento-copy">{a.card1Copy}</p>
-                    </div>
-                </div>
-
-                <div className="lp-bento-card lp-bento-sand">
-                    <div>
-                        <span className="lp-bento-eyebrow">{a.card2Eyebrow}</span>
-                        <h2 className="lp-bento-sub">{a.card2Title}</h2>
-                        <p className="lp-bento-copy">{a.card2Copy}</p>
-                    </div>
-                </div>
-
-                <div className="lp-bento-card lp-bento-white">
-                    <div>
-                        <span className="lp-bento-eyebrow">{a.card3Eyebrow}</span>
-                        <h2 className="lp-bento-sub">{a.card3Title}</h2>
-                        <p className="lp-bento-copy">{a.card3Copy}</p>
-                    </div>
-                </div>
-            </section>
-        </div>
+        </main>
     );
 }

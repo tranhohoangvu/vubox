@@ -167,6 +167,7 @@ export function JsonTool() {
 
                     {errorMsg && (
                         <p
+                            role="alert"
                             style={{ color: "var(--color-burnt-rust)" }}
                             className="text-xs font-medium"
                         >
@@ -192,81 +193,85 @@ export function JsonTool() {
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-4 min-w-0">
-                    <aside className="rp-note-card !mt-0 !p-5" aria-label={j.noteAriaLabel}>
-                        <h2 className="rp-note-title !mb-2">{j.noteTitle}</h2>
-                        <ul className="rp-note-list !gap-1.5 !text-xs">
-                            <li>
-                                <strong>{j.note1Lead}</strong> {j.note1Body}
-                            </li>
-                            <li>
-                                <strong>{j.note2Lead}</strong> {j.note2Body}
-                            </li>
-                            <li>
-                                <strong>{j.note3Lead}</strong> {j.note3Body}
-                            </li>
-                        </ul>
-                    </aside>
+                <div className="rp-card-coral rp-result-sticky">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
+                            {j.resultTitle}
+                        </span>
+                        <span className="text-xs font-medium opacity-80">
+                            {modeLabel === "formatted"
+                                ? j.statusFormatted.replace("{indent}", String(indent))
+                                : modeLabel === "minified"
+                                    ? j.statusMinified
+                                    : j.statusWaiting}
+                        </span>
+                    </div>
 
-                    <div className="rp-card-coral">
-                        <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                {j.resultTitle}
-                            </span>
-                            <span className="text-xs font-medium opacity-80">
-                                {modeLabel === "formatted"
-                                    ? j.statusFormatted.replace("{indent}", String(indent))
-                                    : modeLabel === "minified"
-                                        ? j.statusMinified
-                                        : j.statusWaiting}
-                            </span>
-                        </div>
-
-                        <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
-                            {output ? (
-                                <pre
-                                    style={{ color: "var(--color-ink-black)" }}
-                                    className="w-full h-full overflow-auto m-0 font-mono text-xs leading-relaxed whitespace-pre"
+                    <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
+                        {output ? (
+                            <pre
+                                style={{ color: "var(--color-ink-black)" }}
+                                className="w-full h-full overflow-auto m-0 font-mono text-xs leading-relaxed whitespace-pre"
+                            >
+                                {output}
+                            </pre>
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                                <span
+                                    style={{ color: "var(--color-warm-gray)" }}
+                                    className="text-xs text-center"
                                 >
-                                    {output}
-                                </pre>
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                    <span
-                                        style={{ color: "var(--color-warm-gray)" }}
-                                        className="text-xs text-center"
-                                    >
-                                        {j.emptyOutput}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="rp-btn-row">
-                            <button
-                                type="button"
-                                disabled={!output}
-                                onClick={handleCopy}
-                                className="rp-btn-primary"
-                            >
-                                {j.copyBtn}
-                            </button>
-                            <button
-                                type="button"
-                                disabled={!output}
-                                onClick={handleDownload}
-                                className="rp-btn-outline"
-                            >
-                                {j.downloadBtn}
-                            </button>
-                        </div>
-
-                        {notice && (
-                            <p className="mt-3 text-center text-xs font-semibold">{notice}</p>
+                                    {j.emptyOutput}
+                                </span>
+                            </div>
                         )}
                     </div>
+
+                    <div className="rp-btn-row">
+                        <button
+                            type="button"
+                            disabled={!output}
+                            onClick={handleCopy}
+                            className="rp-btn-primary"
+                        >
+                            {j.copyBtn}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={!output}
+                            onClick={handleDownload}
+                            className="rp-btn-outline"
+                        >
+                            {j.downloadBtn}
+                        </button>
+                    </div>
+
+                    {notice && (
+                        <p
+                            role="status"
+                            aria-live="polite"
+                            className="mt-3 text-center text-xs font-semibold"
+                        >
+                            {notice}
+                        </p>
+                    )}
                 </div>
             </div>
+
+            <aside className="rp-note-card" aria-label={j.noteAriaLabel}>
+                <h2 className="rp-note-title">{j.noteTitle}</h2>
+                <ul className="rp-note-list">
+                    <li>
+                        <strong>{j.note1Lead}</strong> {j.note1Body}
+                    </li>
+                    <li>
+                        <strong>{j.note2Lead}</strong> {j.note2Body}
+                    </li>
+                    <li>
+                        <strong>{j.note3Lead}</strong> {j.note3Body}
+                    </li>
+                </ul>
+            </aside>
         </div>
     );
 }

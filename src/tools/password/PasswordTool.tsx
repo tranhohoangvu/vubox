@@ -151,6 +151,7 @@ export function PasswordTool() {
 
                     {noCharsetSelected && (
                         <p
+                            role="alert"
                             style={{ color: "var(--color-burnt-rust)" }}
                             className="text-xs font-medium"
                         >
@@ -168,91 +169,95 @@ export function PasswordTool() {
                     </button>
                 </div>
 
-                <div className="flex flex-col gap-4 min-w-0">
-                    <aside className="rp-note-card !mt-0 !p-5" aria-label={p.noteAriaLabel}>
-                        <h2 className="rp-note-title !mb-2">{p.noteTitle}</h2>
-                        <ul className="rp-note-list !gap-1.5 !text-xs">
-                            <li>
-                                <strong>{p.note1Lead}</strong> {p.note1Body}
-                            </li>
-                            <li>
-                                <strong>{p.note2Lead}</strong> {p.note2Body}
-                            </li>
-                            <li>
-                                <strong>{p.note3Lead}</strong> {p.note3Body}
-                            </li>
-                        </ul>
-                    </aside>
+                <div className="rp-card-coral rp-result-sticky">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
+                            {p.resultTitle}
+                        </span>
+                        <span className="text-xs font-medium opacity-80">
+                            {passwords.length > 0
+                                ? p.charsUnit.replace("{count}", String(length))
+                                : p.statusEmpty}
+                        </span>
+                    </div>
 
-                    <div className="rp-card-coral">
-                        <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                {p.resultTitle}
-                            </span>
-                            <span className="text-xs font-medium opacity-80">
-                                {passwords.length > 0
-                                    ? p.charsUnit.replace("{count}", String(length))
-                                    : p.statusEmpty}
-                            </span>
-                        </div>
-
-                        <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
-                            {passwords.length > 0 ? (
-                                <div className="w-full h-full overflow-y-auto flex flex-col gap-2">
-                                    {passwords.map((pw, idx) => (
-                                        <div
-                                            key={`${idx}-${pw}`}
-                                            style={{
-                                                backgroundColor: "var(--color-warm-canvas)",
-                                                borderColor: "var(--color-sand)",
-                                            }}
-                                            className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
-                                        >
-                                            <code
-                                                style={{ color: "var(--color-ink-black)" }}
-                                                className="text-xs font-mono break-all select-all"
-                                            >
-                                                {pw}
-                                            </code>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleCopyOne(pw)}
-                                                className="rp-chip !py-1 !px-2.5 !text-[11px] shrink-0"
-                                            >
-                                                {p.copyOneBtn}
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                    <span
-                                        style={{ color: "var(--color-warm-gray)" }}
-                                        className="text-xs text-center"
+                    <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
+                        {passwords.length > 0 ? (
+                            <div className="w-full h-full overflow-y-auto flex flex-col gap-2">
+                                {passwords.map((pw, idx) => (
+                                    <div
+                                        key={`${idx}-${pw}`}
+                                        style={{
+                                            backgroundColor: "var(--color-warm-canvas)",
+                                            borderColor: "var(--color-sand)",
+                                        }}
+                                        className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
                                     >
-                                        {p.emptyOutput}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-
-                        <button
-                            type="button"
-                            disabled={passwords.length === 0}
-                            onClick={handleCopyAll}
-                            className="rp-btn-primary w-full"
-                        >
-                            {passwords.length > 1
-                                ? p.copyAllBtn.replace("{count}", String(passwords.length))
-                                : p.copySingleBtn}
-                        </button>
-
-                        {notice && (
-                            <p className="mt-3 text-center text-xs font-semibold">{notice}</p>
+                                        <code
+                                            style={{ color: "var(--color-ink-black)" }}
+                                            className="text-xs font-mono break-all select-all"
+                                        >
+                                            {pw}
+                                        </code>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCopyOne(pw)}
+                                            className="rp-chip !py-1 !px-2.5 !text-[11px] shrink-0"
+                                        >
+                                            {p.copyOneBtn}
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                                <span
+                                    style={{ color: "var(--color-warm-gray)" }}
+                                    className="text-xs text-center"
+                                >
+                                    {p.emptyOutput}
+                                </span>
+                            </div>
                         )}
                     </div>
+
+                    <button
+                        type="button"
+                        disabled={passwords.length === 0}
+                        onClick={handleCopyAll}
+                        className="rp-btn-primary w-full"
+                    >
+                        {passwords.length > 1
+                            ? p.copyAllBtn.replace("{count}", String(passwords.length))
+                            : p.copySingleBtn}
+                    </button>
+
+                    {notice && (
+                        <p
+                            role="status"
+                            aria-live="polite"
+                            className="mt-3 text-center text-xs font-semibold"
+                        >
+                            {notice}
+                        </p>
+                    )}
                 </div>
             </div>
+
+            <aside className="rp-note-card" aria-label={p.noteAriaLabel}>
+                <h2 className="rp-note-title">{p.noteTitle}</h2>
+                <ul className="rp-note-list">
+                    <li>
+                        <strong>{p.note1Lead}</strong> {p.note1Body}
+                    </li>
+                    <li>
+                        <strong>{p.note2Lead}</strong> {p.note2Body}
+                    </li>
+                    <li>
+                        <strong>{p.note3Lead}</strong> {p.note3Body}
+                    </li>
+                </ul>
+            </aside>
         </div>
     );
 }

@@ -645,6 +645,14 @@ body {
   max-width: 1320px;
 }
 
+.rp-result-sticky {
+  position: sticky;
+  top: 88px;
+  align-self: start;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+}
+
 .rp-card {
   background-color: var(--color-pure-white);
   border: 1px solid var(--color-sand);
@@ -1017,13 +1025,25 @@ body {
   color: var(--color-pewter);
 }
 
+@media (max-width: 1080px) {
+  .rp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rp-result-sticky {
+    position: static;
+    top: auto;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
 @media (max-width: 920px) {
 
   .lp-hero,
   .lp-bento-grid,
   .lp-steps-grid,
-  .rp-container,
-  .rp-grid {
+  .rp-container {
     grid-template-columns: minmax(0, 1fr);
   }
 

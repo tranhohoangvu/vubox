@@ -145,69 +145,73 @@ export function TextTool() {
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-4 min-w-0">
-                    <aside className="rp-note-card !mt-0 !p-5" aria-label={tx.noteAriaLabel}>
-                        <h2 className="rp-note-title !mb-2">{tx.noteTitle}</h2>
-                        <ul className="rp-note-list !gap-1.5 !text-xs">
-                            <li>
-                                <strong>{tx.note1Lead}</strong> {tx.note1Body}
-                            </li>
-                            <li>
-                                <strong>{tx.note2Lead}</strong> {tx.note2Body}
-                            </li>
-                            <li>
-                                <strong>{tx.note3Lead}</strong> {tx.note3Body}
-                            </li>
-                        </ul>
-                    </aside>
+                <div className="rp-card-coral rp-result-sticky">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
+                            {tx.resultTitle}
+                        </span>
+                        <span className="text-xs font-medium opacity-80">
+                            {activeAction
+                                ? tx.appliedPrefix.replace("{action}", actionLabels[activeAction])
+                                : tx.currentTextLabel}
+                        </span>
+                    </div>
 
-                    <div className="rp-card-coral">
-                        <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                {tx.resultTitle}
-                            </span>
-                            <span className="text-xs font-medium opacity-80">
-                                {activeAction
-                                    ? tx.appliedPrefix.replace("{action}", actionLabels[activeAction])
-                                    : tx.currentTextLabel}
-                            </span>
-                        </div>
-
-                        <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
-                            {displayOutput ? (
-                                <pre
-                                    style={{ color: "var(--color-ink-black)" }}
-                                    className="w-full h-full overflow-auto m-0 text-xs leading-relaxed whitespace-pre-wrap break-words"
+                    <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
+                        {displayOutput ? (
+                            <pre
+                                style={{ color: "var(--color-ink-black)" }}
+                                className="w-full h-full overflow-auto m-0 text-xs leading-relaxed whitespace-pre-wrap break-words"
+                            >
+                                {displayOutput}
+                            </pre>
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                                <span
+                                    style={{ color: "var(--color-warm-gray)" }}
+                                    className="text-xs text-center"
                                 >
-                                    {displayOutput}
-                                </pre>
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                    <span
-                                        style={{ color: "var(--color-warm-gray)" }}
-                                        className="text-xs text-center"
-                                    >
-                                        {tx.emptyOutput}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-
-                        <button
-                            type="button"
-                            disabled={!displayOutput}
-                            onClick={handleCopyResult}
-                            className="rp-btn-primary w-full"
-                        >
-                            {tx.copyBtn}
-                        </button>
-
-                        {notice && (
-                            <p className="mt-3 text-center text-xs font-semibold">{notice}</p>
+                                    {tx.emptyOutput}
+                                </span>
+                            </div>
                         )}
                     </div>
+
+                    <button
+                        type="button"
+                        disabled={!displayOutput}
+                        onClick={handleCopyResult}
+                        className="rp-btn-primary w-full"
+                    >
+                        {tx.copyBtn}
+                    </button>
+
+                    {notice && (
+                        <p
+                            role="status"
+                            aria-live="polite"
+                            className="mt-3 text-center text-xs font-semibold"
+                        >
+                            {notice}
+                        </p>
+                    )}
                 </div>
             </div>
+
+            <aside className="rp-note-card" aria-label={tx.noteAriaLabel}>
+                <h2 className="rp-note-title">{tx.noteTitle}</h2>
+                <ul className="rp-note-list">
+                    <li>
+                        <strong>{tx.note1Lead}</strong> {tx.note1Body}
+                    </li>
+                    <li>
+                        <strong>{tx.note2Lead}</strong> {tx.note2Body}
+                    </li>
+                    <li>
+                        <strong>{tx.note3Lead}</strong> {tx.note3Body}
+                    </li>
+                </ul>
+            </aside>
         </div>
     );
 }

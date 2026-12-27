@@ -31,7 +31,7 @@ export function PdfResultPanel({
     onDownloadAll,
 }: PdfResultPanelProps) {
     return (
-        <div className="rp-card-coral">
+        <div className="rp-card-coral rp-result-sticky">
             <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
                     {copy.resultTitle}
@@ -102,7 +102,13 @@ export function PdfResultPanel({
             </div>
 
             {statusMessage && (
-                <p className="mt-3 text-xs font-semibold text-center">{statusMessage}</p>
+                <p
+                    role="status"
+                    aria-live="polite"
+                    className="mt-3 text-xs font-semibold text-center"
+                >
+                    {statusMessage}
+                </p>
             )}
         </div>
     );

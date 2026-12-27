@@ -281,6 +281,7 @@ export function ImageConverterTool() {
 
                     {errorMsg && (
                         <p
+                            role="alert"
                             style={{ color: "var(--color-burnt-rust)" }}
                             className="text-xs font-medium"
                         >
@@ -336,7 +337,7 @@ export function ImageConverterTool() {
                     )}
                 </div>
 
-                <div className="rp-card-coral">
+                <div className="rp-card-coral rp-result-sticky">
                     <div
                         style={{ color: "var(--color-ink-black)" }}
                         className="space-y-1 text-xs font-medium"
@@ -415,6 +416,8 @@ export function ImageConverterTool() {
 
                     {notice && (
                         <p
+                            role="status"
+                            aria-live="polite"
                             style={{ color: "var(--color-ink-black)" }}
                             className="mt-3 text-center text-xs font-medium"
                         >

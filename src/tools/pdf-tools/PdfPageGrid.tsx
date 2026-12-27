@@ -78,7 +78,7 @@ export function PdfPageGrid({
                 )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-5 items-center">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-8 sm:gap-y-5 items-center pr-1 sm:pr-0">
                 {orderedThumbs.map((thumb, posIdx) => {
                     const isChecked = selectedPages.includes(thumb.pageIndex);
                     const hasBreakAfter = breakAfterPositions.includes(posIdx);
@@ -192,6 +192,10 @@ export function PdfPageGrid({
                                     title={
                                         hasBreakAfter ? copy.removeBreakTitle : copy.addBreakTitle
                                     }
+                                    aria-label={
+                                        hasBreakAfter ? copy.removeBreakTitle : copy.addBreakTitle
+                                    }
+                                    aria-pressed={hasBreakAfter}
                                     style={{
                                         backgroundColor: hasBreakAfter
                                             ? "var(--color-ember-orange)"
@@ -203,7 +207,11 @@ export function PdfPageGrid({
                                             ? "var(--color-on-accent)"
                                             : "var(--color-pewter)",
                                     }}
-                                    className="z-10 -mr-5 ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs shadow-sm transition cursor-pointer"
+                                    className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs shadow-sm transition cursor-pointer sm:-mr-5 sm:ml-1 sm:static sm:translate-x-0 sm:translate-y-0 ${
+                                        posIdx % 2 === 1
+                                            ? "max-sm:absolute max-sm:-bottom-6 max-sm:left-1/2 max-sm:-translate-x-1/2"
+                                            : "max-sm:absolute max-sm:-right-6 max-sm:top-1/2 max-sm:-translate-y-1/2"
+                                    }`}
                                 >
                                     ✂
                                 </button>

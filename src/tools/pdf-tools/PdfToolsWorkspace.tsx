@@ -595,6 +595,7 @@ export function PdfToolsWorkspace() {
 
                         {errorMessage && (
                             <p
+                                role="alert"
                                 style={{ color: "var(--color-burnt-rust)" }}
                                 className="text-xs font-medium"
                             >
@@ -619,36 +620,16 @@ export function PdfToolsWorkspace() {
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-4 min-w-0">
-                    <aside
-                        className="rp-note-card !mt-0 !p-5"
-                        aria-label={w.noteAriaLabel}
-                    >
-                        <h2 className="rp-note-title !mb-2">{w.noteTitle}</h2>
-                        <ul className="rp-note-list !gap-1.5 !text-xs">
-                            <li>
-                                <strong>{w.note1Lead}</strong> {w.note1Body}
-                            </li>
-                            <li>
-                                <strong>{w.note2Lead}</strong> {w.note2Body}
-                            </li>
-                            <li>
-                                <strong>{w.note3Lead}</strong> {w.note3Body}
-                            </li>
-                        </ul>
-                    </aside>
-
-                    <PdfResultPanel
-                        results={results}
-                        activeResult={activeResult}
-                        previewUrl={previewUrl}
-                        statusMessage={statusMessage}
-                        copy={w}
-                        onSelectResult={setSelectedResultId}
-                        onDownloadOne={(item) => triggerBlobDownload(item.blob, item.fileName)}
-                        onDownloadAll={handleDownloadAll}
-                    />
-                </div>
+                <PdfResultPanel
+                    results={results}
+                    activeResult={activeResult}
+                    previewUrl={previewUrl}
+                    statusMessage={statusMessage}
+                    copy={w}
+                    onSelectResult={setSelectedResultId}
+                    onDownloadOne={(item) => triggerBlobDownload(item.blob, item.fileName)}
+                    onDownloadAll={handleDownloadAll}
+                />
             </div>
 
             {mode !== "merge" && singleFile && (
@@ -668,6 +649,21 @@ export function PdfToolsWorkspace() {
                     onToggleBreak={toggleBreakAfterPosition}
                 />
             )}
+
+            <aside className="rp-note-card" aria-label={w.noteAriaLabel}>
+                <h2 className="rp-note-title">{w.noteTitle}</h2>
+                <ul className="rp-note-list">
+                    <li>
+                        <strong>{w.note1Lead}</strong> {w.note1Body}
+                    </li>
+                    <li>
+                        <strong>{w.note2Lead}</strong> {w.note2Body}
+                    </li>
+                    <li>
+                        <strong>{w.note3Lead}</strong> {w.note3Body}
+                    </li>
+                </ul>
+            </aside>
 
             {zoomPosition !== null && zoomedThumb && (
                 <PdfZoomModal

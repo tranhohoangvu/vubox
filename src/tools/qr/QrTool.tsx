@@ -223,6 +223,7 @@ export function QrTool() {
                             />
                             {mode === "url" && input.trim().length > 0 && !urlCheck.valid && (
                                 <p
+                                    role="alert"
                                     style={{ color: "var(--color-burnt-rust)" }}
                                     className="mt-2 text-xs"
                                 >
@@ -358,7 +359,7 @@ export function QrTool() {
                     </div>
                 </div>
 
-                <div className="rp-card-coral">
+                <div className="rp-card-coral rp-result-sticky">
                     <div
                         style={{ color: "var(--color-ink-black)" }}
                         className="flex items-center justify-between text-xs font-medium"
@@ -416,6 +417,8 @@ export function QrTool() {
 
                     {notice && (
                         <p
+                            role="status"
+                            aria-live="polite"
                             style={{ color: "var(--color-ink-black)" }}
                             className="mt-3 text-center text-xs font-medium"
                         >

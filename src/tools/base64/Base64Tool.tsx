@@ -206,6 +206,7 @@ export function Base64Tool() {
 
                         {hasDecodeError && (
                             <p
+                                role="alert"
                                 style={{ color: "var(--color-burnt-rust)" }}
                                 className="mt-2 text-xs font-medium"
                             >
@@ -214,6 +215,7 @@ export function Base64Tool() {
                         )}
                         {errorMsg && (
                             <p
+                                role="alert"
                                 style={{ color: "var(--color-burnt-rust)" }}
                                 className="mt-2 text-xs font-medium"
                             >
@@ -223,79 +225,83 @@ export function Base64Tool() {
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-4 min-w-0">
-                    <aside className="rp-note-card !mt-0 !p-5" aria-label={b.noteAriaLabel}>
-                        <h2 className="rp-note-title !mb-2">{b.noteTitle}</h2>
-                        <ul className="rp-note-list !gap-1.5 !text-xs">
-                            <li>
-                                <strong>{b.note1Lead}</strong> {b.note1Body}
-                            </li>
-                            <li>
-                                <strong>{b.note2Lead}</strong> {b.note2Body}
-                            </li>
-                            <li>
-                                <strong>{b.note3Lead}</strong> {b.note3Body}
-                            </li>
-                        </ul>
-                    </aside>
+                <div className="rp-card-coral rp-result-sticky">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
+                            {b.resultTitle}
+                        </span>
+                        <span className="text-xs font-medium opacity-80">
+                            {outputText
+                                ? b.charCountMeta.replace("{count}", String(outputText.length))
+                                : b.statusWaiting}
+                        </span>
+                    </div>
 
-                    <div className="rp-card-coral">
-                        <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                {b.resultTitle}
-                            </span>
-                            <span className="text-xs font-medium opacity-80">
-                                {outputText
-                                    ? b.charCountMeta.replace("{count}", String(outputText.length))
-                                    : b.statusWaiting}
-                            </span>
-                        </div>
-
-                        <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
-                            {outputText ? (
-                                <pre
-                                    style={{ color: "var(--color-ink-black)" }}
-                                    className="w-full h-full overflow-auto m-0 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
+                    <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
+                        {outputText ? (
+                            <pre
+                                style={{ color: "var(--color-ink-black)" }}
+                                className="w-full h-full overflow-auto m-0 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
+                            >
+                                {outputText}
+                            </pre>
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                                <span
+                                    style={{ color: "var(--color-warm-gray)" }}
+                                    className="text-xs text-center"
                                 >
-                                    {outputText}
-                                </pre>
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                    <span
-                                        style={{ color: "var(--color-warm-gray)" }}
-                                        className="text-xs text-center"
-                                    >
-                                        {b.emptyOutput}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="rp-btn-row">
-                            <button
-                                type="button"
-                                disabled={!outputText}
-                                onClick={handleCopy}
-                                className="rp-btn-primary"
-                            >
-                                {b.copyBtn}
-                            </button>
-                            <button
-                                type="button"
-                                disabled={!outputText}
-                                onClick={handleDownload}
-                                className="rp-btn-outline"
-                            >
-                                {b.downloadBtn}
-                            </button>
-                        </div>
-
-                        {notice && (
-                            <p className="mt-3 text-center text-xs font-semibold">{notice}</p>
+                                    {b.emptyOutput}
+                                </span>
+                            </div>
                         )}
                     </div>
+
+                    <div className="rp-btn-row">
+                        <button
+                            type="button"
+                            disabled={!outputText}
+                            onClick={handleCopy}
+                            className="rp-btn-primary"
+                        >
+                            {b.copyBtn}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={!outputText}
+                            onClick={handleDownload}
+                            className="rp-btn-outline"
+                        >
+                            {b.downloadBtn}
+                        </button>
+                    </div>
+
+                    {notice && (
+                        <p
+                            role="status"
+                            aria-live="polite"
+                            className="mt-3 text-center text-xs font-semibold"
+                        >
+                            {notice}
+                        </p>
+                    )}
                 </div>
             </div>
+
+            <aside className="rp-note-card" aria-label={b.noteAriaLabel}>
+                <h2 className="rp-note-title">{b.noteTitle}</h2>
+                <ul className="rp-note-list">
+                    <li>
+                        <strong>{b.note1Lead}</strong> {b.note1Body}
+                    </li>
+                    <li>
+                        <strong>{b.note2Lead}</strong> {b.note2Body}
+                    </li>
+                    <li>
+                        <strong>{b.note3Lead}</strong> {b.note3Body}
+                    </li>
+                </ul>
+            </aside>
         </div>
     );
 }

@@ -13,6 +13,7 @@ import { FieldError } from "@/components/ui/FieldError";
 import { ResultPanel } from "@/components/ui/ResultPanel";
 import { useToast } from "@/hooks/useToast";
 import { downloadBlob, downloadUrl } from "@/lib/download";
+import { CopyIcon, DownloadIcon } from "@/components/icons";
 
 const SIZES = [512, 1024, 2048];
 
@@ -137,6 +138,7 @@ export function QrTool() {
                         <div className="rp-seg">
                             <button
                                 type="button"
+                                aria-pressed={mode === "url"}
                                 onClick={() => setMode("url")}
                                 className={`rp-seg-btn ${mode === "url" ? "is-active" : ""}`}
                             >
@@ -144,6 +146,7 @@ export function QrTool() {
                             </button>
                             <button
                                 type="button"
+                                aria-pressed={mode === "text"}
                                 onClick={() => setMode("text")}
                                 className={`rp-seg-btn ${mode === "text" ? "is-active" : ""}`}
                             >
@@ -151,6 +154,7 @@ export function QrTool() {
                             </button>
                             <button
                                 type="button"
+                                aria-pressed={mode === "wifi"}
                                 onClick={() => setMode("wifi")}
                                 className={`rp-seg-btn ${mode === "wifi" ? "is-active" : ""}`}
                             >
@@ -173,8 +177,8 @@ export function QrTool() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="min-w-0">
+                            <div className="rp-num-inputs">
+                                <div>
                                     <label htmlFor="qr-wifi-security" className="rp-label">{q.securityLabel}</label>
                                     <AppSelect
                                         id="qr-wifi-security"
@@ -204,34 +208,28 @@ export function QrTool() {
                                 )}
                             </div>
 
-                            <label
-                                htmlFor="qr-wifi-hidden"
-                                style={{ color: "var(--color-charcoal)" }}
-                                className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none"
-                            >
+                            <label htmlFor="qr-wifi-hidden" className="rp-check is-full">
                                 <input
                                     id="qr-wifi-hidden"
                                     type="checkbox"
                                     checked={wifiHidden}
                                     onChange={(e) => setWifiHidden(e.target.checked)}
-                                    className="h-4 w-4 rounded cursor-pointer"
-                                    style={{ accentColor: "var(--color-ember-orange)" }}
+                                    className="rp-check-input"
                                 />
                                 <span>{q.hiddenNetworkLabel}</span>
                             </label>
                         </div>
                     ) : (
                         <div>
-                            <div className="flex items-center justify-between mb-2">
-                                <label htmlFor="qr-main-input" className="rp-label !mb-0">
+                            <div className="rp-inline-actions">
+                                <label htmlFor="qr-main-input" className="rp-label">
                                     {mode === "url" ? q.urlFieldLabel : q.textFieldLabel}
                                 </label>
                                 {input && (
                                     <button
                                         type="button"
                                         onClick={() => setInput("")}
-                                        style={{ color: "var(--color-warm-gray)" }}
-                                        className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
+                                        className="rp-link-btn"
                                     >
                                         {q.clearBtn}
                                     </button>
@@ -248,38 +246,28 @@ export function QrTool() {
                                 className="rp-input"
                             />
                             {mode === "url" && input.trim().length > 0 && !urlCheck.valid && (
-                                <FieldError message={q.invalidUrl} className="mt-2" />
+                                <FieldError message={q.invalidUrl} className="rp-helper" />
                             )}
                         </div>
                     )}
 
-                    {/* Màu sắc: phân cấp rõ mục cha và hai mục con */}
-                    <div className="rp-stack !gap-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="rp-label !mb-0">{q.colorsLabel}</span>
+                    <div>
+                        <div className="rp-inline-actions">
+                            <span className="rp-label">{q.colorsLabel}</span>
                             <button
                                 type="button"
                                 onClick={resetColors}
                                 disabled={isDefaultColors}
-                                style={{ color: "var(--color-pewter)" }}
-                                className="text-xs font-medium underline cursor-pointer bg-transparent border-0 whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed disabled:no-underline"
+                                className="rp-link-btn"
                             >
                                 {q.resetColors}
                             </button>
                         </div>
 
-                        <div
-                            style={{ borderColor: "var(--color-sand)" }}
-                            className="pl-3.5 border-l space-y-3.5"
-                        >
+                        <div className="rp-color-group">
                             <div>
-                                <span
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="rp-label text-xs"
-                                >
-                                    {q.fgLabel}
-                                </span>
-                                <div className="rp-chips items-center">
+                                <span className="rp-color-label">{q.fgLabel}</span>
+                                <div className="rp-chips">
                                     {codeColors.map((c) => {
                                         const active =
                                             fgColor.toLowerCase() === c.value.toLowerCase();
@@ -287,6 +275,7 @@ export function QrTool() {
                                             <button
                                                 key={c.name}
                                                 type="button"
+                                                aria-pressed={active}
                                                 onClick={() => setFgColor(c.value)}
                                                 className={`rp-chip ${active ? "is-active" : ""}`}
                                             >
@@ -317,13 +306,8 @@ export function QrTool() {
                             </div>
 
                             <div>
-                                <span
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="rp-label text-xs"
-                                >
-                                    {q.bgLabel}
-                                </span>
-                                <div className="rp-chips items-center">
+                                <span className="rp-color-label">{q.bgLabel}</span>
+                                <div className="rp-chips">
                                     {bgColors.map((b) => {
                                         const active =
                                             bgColor.toLowerCase() === b.value.toLowerCase();
@@ -331,6 +315,7 @@ export function QrTool() {
                                             <button
                                                 key={b.name}
                                                 type="button"
+                                                aria-pressed={active}
                                                 onClick={() => setBgColor(b.value)}
                                                 className={`rp-chip ${active ? "is-active" : ""}`}
                                             >
@@ -369,6 +354,7 @@ export function QrTool() {
                                 <button
                                     key={s}
                                     type="button"
+                                    aria-pressed={size === s}
                                     onClick={() => setSize(s)}
                                     className={`rp-chip ${size === s ? "is-active" : ""}`}
                                 >
@@ -387,12 +373,10 @@ export function QrTool() {
                 >
                     <div className="rp-preview-frame">
                         {qrData?.pngDataUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- data URL rendered locally
                             <img src={qrData.pngDataUrl} alt={q.previewAlt} />
                         ) : (
-                            <span
-                                style={{ color: "var(--color-warm-gray)" }}
-                                className="text-xs"
-                            >
+                            <span className="rp-preview-empty">
                                 {mode === "wifi"
                                     ? q.emptyWifi
                                     : mode === "url"
@@ -402,35 +386,36 @@ export function QrTool() {
                         )}
                     </div>
 
-                    <div className="space-y-2.5">
-                        <div className="rp-btn-row">
-                            <button
-                                type="button"
-                                onClick={() => download("png")}
-                                disabled={!qrData}
-                                className="rp-btn-primary"
-                            >
-                                {q.downloadPng}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => download("svg")}
-                                disabled={!qrData}
-                                className="rp-btn-outline"
-                            >
-                                {q.downloadSvg}
-                            </button>
-                        </div>
-
+                    <div className="rp-btn-row">
                         <button
                             type="button"
-                            onClick={copyImage}
+                            onClick={() => download("png")}
                             disabled={!qrData}
-                            className="rp-btn-outline w-full whitespace-nowrap"
+                            className="rp-btn-primary"
                         >
-                            {q.copyImage}
+                            <DownloadIcon size={15} />
+                            {q.downloadPng}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => download("svg")}
+                            disabled={!qrData}
+                            className="rp-btn-outline"
+                        >
+                            <DownloadIcon size={15} />
+                            {q.downloadSvg}
                         </button>
                     </div>
+
+                    <button
+                        type="button"
+                        onClick={copyImage}
+                        disabled={!qrData}
+                        className="rp-btn-outline w-full"
+                    >
+                        <CopyIcon size={15} />
+                        {q.copyImage}
+                    </button>
                 </ResultPanel>
             </div>
         </div>

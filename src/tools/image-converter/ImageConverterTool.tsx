@@ -7,6 +7,7 @@ import { ResultPanel } from "@/components/ui/ResultPanel";
 import { useToast } from "@/hooks/useToast";
 import { downloadBlob } from "@/lib/download";
 import { createZipBlob } from "@/lib/zip";
+import { DownloadIcon, LayersIcon } from "@/components/icons";
 import {
     ConvertedImageItem,
     convertSingleImage,
@@ -163,14 +164,13 @@ export function ImageConverterTool() {
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="rp-label !mb-0">{c.inputLabel}</span>
+                        <div className="rp-inline-actions">
+                            <span className="rp-label">{c.inputLabel}</span>
                             {files.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={clearFiles}
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0 whitespace-nowrap shrink-0"
+                                    className="rp-link-btn"
                                 >
                                     {c.clearBtn}
                                 </button>
@@ -198,15 +198,9 @@ export function ImageConverterTool() {
                         </Dropzone>
 
                         {files.length > 0 && (
-                            <p
-                                style={{ color: "var(--color-pewter)" }}
-                                className="mt-2 text-xs"
-                            >
+                            <p className="rp-helper">
                                 {c.inputFormatsLabel}{" "}
-                                <strong
-                                    style={{ color: "var(--color-ink-black)" }}
-                                    className="font-medium"
-                                >
+                                <strong>
                                     {Array.from(new Set(files.map(detectInputFormat))).join(", ")}
                                 </strong>
                             </p>
@@ -220,6 +214,7 @@ export function ImageConverterTool() {
                                 <button
                                     key={f.id}
                                     type="button"
+                                    aria-pressed={targetFormat === f.id}
                                     onClick={() => setTargetFormat(f.id)}
                                     className={`rp-chip ${targetFormat === f.id ? "is-active" : ""}`}
                                 >
@@ -231,12 +226,9 @@ export function ImageConverterTool() {
 
                     {targetFormat !== "png" && (
                         <div>
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="rp-label !mb-0">{c.qualityLabel}</span>
-                                <span
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="text-xs font-medium"
-                                >
+                            <div className="rp-range-row">
+                                <span className="rp-label">{c.qualityLabel}</span>
+                                <span className="rp-range-value">
                                     {Math.round(quality * 100)}%
                                 </span>
                             </div>
@@ -247,17 +239,13 @@ export function ImageConverterTool() {
                                 step={5}
                                 value={Math.round(quality * 100)}
                                 onChange={(e) => setQuality(Number(e.target.value) / 100)}
-                                className="w-full cursor-pointer"
-                                style={{ accentColor: "var(--color-ember-orange)" }}
+                                className="rp-range"
                             />
                         </div>
                     )}
 
                     {isProcessing && (
-                        <p
-                            style={{ color: "var(--color-pewter)" }}
-                            className="text-xs font-medium"
-                        >
+                        <p className="rp-helper" role="status">
                             {c.processingNotice}
                         </p>
                     )}
@@ -267,7 +255,7 @@ export function ImageConverterTool() {
                             <span className="rp-label">
                                 {c.listLabel.replace("{count}", String(results.length))}
                             </span>
-                            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                            <div className="rp-file-list">
                                 {results.map((item, idx) => {
                                     const isSelected = idx === selectedIndex;
                                     return (
@@ -275,30 +263,13 @@ export function ImageConverterTool() {
                                             key={item.id}
                                             type="button"
                                             onClick={() => setSelectedIndex(idx)}
-                                            style={{
-                                                borderColor: isSelected
-                                                    ? "var(--color-ink-black)"
-                                                    : "var(--color-sand)",
-                                                backgroundColor: isSelected
-                                                    ? "var(--color-warm-canvas)"
-                                                    : "var(--color-pure-white)",
-                                            }}
-                                            className={`w-full flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-left text-xs transition cursor-pointer ${isSelected ? "font-medium" : ""
-                                                }`}
+                                            aria-pressed={isSelected}
+                                            className={`rp-file-row${isSelected ? " is-active" : ""}`}
                                         >
-                                            <span
-                                                style={{ color: "var(--color-ink-black)" }}
-                                                className="min-w-0 flex-1 truncate"
-                                            >
-                                                {item.outputName}{" "}
-                                                <span style={{ color: "var(--color-warm-gray)" }}>
-                                                    ({item.inputFormat})
-                                                </span>
+                                            <span className="rp-file-row-name">
+                                                {item.outputName}
                                             </span>
-                                            <span
-                                                style={{ color: "var(--color-pewter)" }}
-                                                className="shrink-0 text-[11px]"
-                                            >
+                                            <span className="rp-file-row-meta">
                                                 {formatBytes(item.originalSize)} →{" "}
                                                 {formatBytes(item.convertedSize)}
                                             </span>
@@ -324,10 +295,7 @@ export function ImageConverterTool() {
                     error={errorMsg}
                     notice={notice}
                 >
-                    <p
-                        style={{ color: "var(--color-pewter)" }}
-                        className="text-xs font-medium"
-                    >
+                    <p className="rp-meta-line">
                         {activeItem
                             ? c.sizeLine
                                 .replace("{from}", formatBytes(activeItem.originalSize))
@@ -343,12 +311,10 @@ export function ImageConverterTool() {
 
                     <div className="rp-preview-frame">
                         {activeItem && previewUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- local blob URL preview
                             <img src={previewUrl} alt={activeItem.outputName} />
                         ) : (
-                            <span
-                                style={{ color: "var(--color-warm-gray)" }}
-                                className="text-xs"
-                            >
+                            <span className="rp-preview-empty">
                                 {isProcessing ? c.processingNotice : c.emptyPreview}
                             </span>
                         )}
@@ -362,6 +328,7 @@ export function ImageConverterTool() {
                                 disabled={!activeItem || isProcessing}
                                 className="rp-btn-outline"
                             >
+                                <DownloadIcon size={15} />
                                 {c.downloadCurrent}
                             </button>
                             <button
@@ -370,6 +337,7 @@ export function ImageConverterTool() {
                                 disabled={isProcessing || isZipping}
                                 className="rp-btn-primary"
                             >
+                                <LayersIcon size={15} />
                                 {c.downloadAll.replace("{count}", String(results.length))}
                             </button>
                         </div>
@@ -380,6 +348,7 @@ export function ImageConverterTool() {
                             disabled={!activeItem || isProcessing}
                             className="rp-btn-primary w-full"
                         >
+                            <DownloadIcon size={15} />
                             {activeItem
                                 ? c.downloadFormat.replace("{format}", formatLabel)
                                 : c.downloadGeneric}

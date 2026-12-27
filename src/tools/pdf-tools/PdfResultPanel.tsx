@@ -2,6 +2,7 @@
 
 import { ResultPanel } from "@/components/ui/ResultPanel";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { DownloadIcon, LayersIcon } from "@/components/icons";
 import type { PdfOutputItem } from "./engine";
 
 function formatFileSize(bytes: number): string {
@@ -44,7 +45,7 @@ export function PdfResultPanel({
             notice={statusMessage ?? undefined}
         >
             {results.length > 1 && (
-                <div className="mt-3 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                <div className="rp-file-list">
                     {results.map((item) => {
                         const isSel = activeResult?.id === item.id;
                         return (
@@ -52,33 +53,31 @@ export function PdfResultPanel({
                                 key={item.id}
                                 type="button"
                                 onClick={() => onSelectResult(item.id)}
-                                className={`rp-chip !py-1 !px-2.5 !text-xs ${isSel ? "is-active" : ""}`}
+                                aria-pressed={isSel}
+                                className={`rp-file-row${isSel ? " is-active" : ""}`}
                             >
-                                {item.fileName}
+                                <span className="rp-file-row-name">{item.fileName}</span>
+                                <span className="rp-file-row-meta">
+                                    {formatFileSize(item.sizeBytes)}
+                                </span>
                             </button>
                         );
                     })}
                 </div>
             )}
 
-            <div className="rp-preview-frame !h-60">
+            <div className="rp-preview-frame">
                 {previewUrl && activeResult ? (
-                    <iframe
-                        src={previewUrl}
-                        title={activeResult.fileName}
-                        className="w-full h-full rounded-2xl border-0 bg-white"
-                    />
+                    <iframe src={previewUrl} title={activeResult.fileName} />
                 ) : (
-                    <span className="text-xs text-center opacity-70 px-4">
-                        {copy.emptyResult}
-                    </span>
+                    <span className="rp-preview-empty">{copy.emptyResult}</span>
                 )}
             </div>
 
             {activeResult && (
-                <div className="text-xs font-medium mb-3 opacity-85">
+                <p className="rp-meta-line">
                     {activeResult.fileName} · {formatFileSize(activeResult.sizeBytes)}
-                </div>
+                </p>
             )}
 
             <div className="rp-btn-row">
@@ -88,6 +87,7 @@ export function PdfResultPanel({
                     onClick={() => activeResult && onDownloadOne(activeResult)}
                     className="rp-btn-primary"
                 >
+                    <DownloadIcon size={15} />
                     {copy.downloadCurrent}
                 </button>
 
@@ -97,6 +97,7 @@ export function PdfResultPanel({
                     onClick={onDownloadAll}
                     className="rp-btn-outline"
                 >
+                    <LayersIcon size={15} />
                     {copy.downloadAll.replace("{count}", String(results.length))}
                 </button>
             </div>

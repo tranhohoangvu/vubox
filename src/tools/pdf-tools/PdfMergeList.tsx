@@ -1,6 +1,7 @@
 "use client";
 
 import type { Dictionary } from "@/i18n/dictionaries";
+import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from "@/components/icons";
 
 export interface MergeFileEntry {
     file: File;
@@ -25,52 +26,53 @@ export function PdfMergeList({
     onChangeOutputName,
 }: PdfMergeListProps) {
     return (
-        <div className="rp-stack !gap-3">
+        <div className="rp-stack is-tight">
             {items.length > 0 && (
                 <div>
-                    <label className="rp-label">
+                    <span className="rp-label">
                         {copy.mergeOrderLabel.replace("{count}", String(items.length))}
-                    </label>
-                    <div className="flex flex-col gap-2">
+                    </span>
+                    <div className="rp-file-list">
                         {items.map((entry, idx) => (
                             <div
                                 key={`${entry.file.name}-${idx}`}
-                                style={{
-                                    backgroundColor: "var(--color-warm-canvas)",
-                                    borderColor: "var(--color-sand)",
-                                }}
-                                className="flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-xs"
+                                className="rp-file-row is-static"
                             >
-                                <span className="truncate font-medium">
-                                    {idx + 1}. {entry.file.name} · {entry.pageCount}{" "}
-                                    {copy.pagesUnit}
+                                <span className="rp-file-row-name">
+                                    {idx + 1}. {entry.file.name}
                                 </span>
-                                <div className="flex items-center gap-1 shrink-0">
+                                <span className="rp-file-row-meta">
+                                    {entry.pageCount} {copy.pagesUnit}
+                                </span>
+                                <div className="rp-file-row-actions">
                                     <button
                                         type="button"
                                         disabled={idx === 0}
                                         onClick={() => onMove(idx, -1)}
-                                        className="rp-chip !py-1 !px-2 disabled:opacity-35"
+                                        className="rp-icon-btn is-xs"
                                         aria-label={copy.moveLeftTitle}
+                                        title={copy.moveLeftTitle}
                                     >
-                                        ↑
+                                        <ArrowUpIcon size={13} />
                                     </button>
                                     <button
                                         type="button"
                                         disabled={idx === items.length - 1}
                                         onClick={() => onMove(idx, 1)}
-                                        className="rp-chip !py-1 !px-2 disabled:opacity-35"
+                                        className="rp-icon-btn is-xs"
                                         aria-label={copy.moveRightTitle}
+                                        title={copy.moveRightTitle}
                                     >
-                                        ↓
+                                        <ArrowDownIcon size={13} />
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => onRemove(idx)}
-                                        className="rp-chip !py-1 !px-2"
-                                        aria-label={copy.clearBtn}
+                                        className="rp-icon-btn is-xs"
+                                        aria-label={`${copy.clearBtn} (#${idx + 1})`}
+                                        title={copy.clearBtn}
                                     >
-                                        ×
+                                        <CloseIcon size={13} />
                                     </button>
                                 </div>
                             </div>

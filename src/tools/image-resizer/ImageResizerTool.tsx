@@ -7,6 +7,7 @@ import { ResultPanel } from "@/components/ui/ResultPanel";
 import { useToast } from "@/hooks/useToast";
 import { downloadBlob } from "@/lib/download";
 import { createZipBlob } from "@/lib/zip";
+import { DownloadIcon, LayersIcon } from "@/components/icons";
 import {
     BatchFitMode,
     calcHeightFromWidth,
@@ -242,14 +243,13 @@ export function ImageResizerTool() {
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="rp-label !mb-0">{r.inputLabel}</span>
+                        <div className="rp-inline-actions">
+                            <span className="rp-label">{r.inputLabel}</span>
                             {files.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={clearFiles}
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0 whitespace-nowrap shrink-0"
+                                    className="rp-link-btn"
                                 >
                                     {r.clearBtn}
                                 </button>
@@ -277,26 +277,17 @@ export function ImageResizerTool() {
                         </Dropzone>
 
                         {files.length > 0 && (
-                            <div
-                                style={{ color: "var(--color-pewter)" }}
-                                className="mt-2 space-y-0.5 text-xs"
-                            >
-                                <p>
+                            <div className="rp-helper">
+                                <p className="rp-meta-line">
                                     {r.inputFormatsLabel}{" "}
-                                    <strong
-                                        style={{ color: "var(--color-ink-black)" }}
-                                        className="font-medium"
-                                    >
+                                    <strong>
                                         {Array.from(new Set(files.map(detectInputFormat))).join(", ")}
                                     </strong>
                                 </p>
                                 {originalDims && (
-                                    <p>
+                                    <p className="rp-meta-line">
                                         {r.originalDimsLabel}{" "}
-                                        <strong
-                                            style={{ color: "var(--color-ink-black)" }}
-                                            className="font-medium"
-                                        >
+                                        <strong>
                                             {originalDims.width} × {originalDims.height}px
                                         </strong>
                                     </p>
@@ -306,27 +297,22 @@ export function ImageResizerTool() {
                     </div>
 
                     <div>
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="rp-label !mb-0">{r.desiredDimsLabel}</span>
+                        <div className="rp-inline-actions">
+                            <span className="rp-label">{r.desiredDimsLabel}</span>
                             {files.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={resetToOriginalSize}
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
+                                    className="rp-link-btn"
                                 >
                                     {r.resetOriginalBtn}
                                 </button>
                             )}
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
-                            <div className="min-w-0">
-                                <label
-                                    htmlFor="resizer-width"
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="rp-label text-xs"
-                                >
+                        <div className="rp-num-inputs">
+                            <div>
+                                <label htmlFor="resizer-width" className="rp-label">
                                     {r.widthLabel}
                                 </label>
                                 <input
@@ -338,12 +324,8 @@ export function ImageResizerTool() {
                                     className="rp-input"
                                 />
                             </div>
-                            <div className="min-w-0">
-                                <label
-                                    htmlFor="resizer-height"
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="rp-label text-xs"
-                                >
+                            <div>
+                                <label htmlFor="resizer-height" className="rp-label">
                                     {r.heightLabel}
                                 </label>
                                 <input
@@ -357,38 +339,33 @@ export function ImageResizerTool() {
                             </div>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                            <span
-                                style={{ color: "var(--color-pewter)" }}
-                                className="text-xs font-medium mr-1"
-                            >
-                                {r.ratioPresetsLabel}:
-                            </span>
-                            {RATIO_PRESETS.map((preset) => (
-                                <button
-                                    key={preset.label}
-                                    type="button"
-                                    onClick={() => applyRatioPreset(preset.ratio)}
-                                    className={`rp-chip !py-1 !px-2.5 !text-xs ${Math.abs(baseRatio - preset.ratio) < 0.01 && lockRatio
-                                            ? "is-active"
-                                            : ""
-                                        }`}
-                                >
-                                    {preset.label}
-                                </button>
-                            ))}
+                        <div className="mt-3">
+                            <span className="rp-color-label">{r.ratioPresetsLabel}</span>
+                            <div className="rp-chips">
+                                {RATIO_PRESETS.map((preset) => {
+                                    const active =
+                                        Math.abs(baseRatio - preset.ratio) < 0.01 && lockRatio;
+                                    return (
+                                        <button
+                                            key={preset.label}
+                                            type="button"
+                                            aria-pressed={active}
+                                            onClick={() => applyRatioPreset(preset.ratio)}
+                                            className={`rp-chip is-sm ${active ? "is-active" : ""}`}
+                                        >
+                                            {preset.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         </div>
 
-                        <label
-                            style={{ color: "var(--color-charcoal)" }}
-                            className="mt-3 inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none"
-                        >
+                        <label className="rp-check is-full mt-3">
                             <input
                                 type="checkbox"
                                 checked={lockRatio}
                                 onChange={handleToggleLock}
-                                className="h-4 w-4 rounded cursor-pointer"
-                                style={{ accentColor: "var(--color-ember-orange)" }}
+                                className="rp-check-input"
                             />
                             <span>{r.lockRatioLabel}</span>
                         </label>
@@ -400,6 +377,7 @@ export function ImageResizerTool() {
                             <div className="rp-seg">
                                 <button
                                     type="button"
+                                    aria-pressed={batchFitMode === "keep-own"}
                                     onClick={() => setBatchFitMode("keep-own")}
                                     className={`rp-seg-btn ${batchFitMode === "keep-own" ? "is-active" : ""}`}
                                 >
@@ -407,6 +385,7 @@ export function ImageResizerTool() {
                                 </button>
                                 <button
                                     type="button"
+                                    aria-pressed={batchFitMode === "exact"}
                                     onClick={() => setBatchFitMode("exact")}
                                     className={`rp-seg-btn ${batchFitMode === "exact" ? "is-active" : ""}`}
                                 >
@@ -423,6 +402,7 @@ export function ImageResizerTool() {
                                 <button
                                     key={f.id}
                                     type="button"
+                                    aria-pressed={outputFormat === f.id}
                                     onClick={() => setOutputFormat(f.id)}
                                     className={`rp-chip ${outputFormat === f.id ? "is-active" : ""}`}
                                 >
@@ -434,12 +414,9 @@ export function ImageResizerTool() {
 
                     {outputFormat !== "png" && (
                         <div>
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="rp-label !mb-0">{r.qualityLabel}</span>
-                                <span
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="text-xs font-medium"
-                                >
+                            <div className="rp-range-row">
+                                <span className="rp-label">{r.qualityLabel}</span>
+                                <span className="rp-range-value">
                                     {Math.round(quality * 100)}%
                                 </span>
                             </div>
@@ -450,17 +427,13 @@ export function ImageResizerTool() {
                                 step={5}
                                 value={Math.round(quality * 100)}
                                 onChange={(e) => setQuality(Number(e.target.value) / 100)}
-                                className="w-full cursor-pointer"
-                                style={{ accentColor: "var(--color-ember-orange)" }}
+                                className="rp-range"
                             />
                         </div>
                     )}
 
                     {isProcessing && (
-                        <p
-                            style={{ color: "var(--color-pewter)" }}
-                            className="text-xs font-medium"
-                        >
+                        <p className="rp-helper" role="status">
                             {r.processingNotice}
                         </p>
                     )}
@@ -470,7 +443,7 @@ export function ImageResizerTool() {
                             <span className="rp-label">
                                 {r.listLabel.replace("{count}", String(results.length))}
                             </span>
-                            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                            <div className="rp-file-list">
                                 {results.map((item, idx) => {
                                     const isSelected = idx === selectedIndex;
                                     return (
@@ -478,30 +451,13 @@ export function ImageResizerTool() {
                                             key={item.id}
                                             type="button"
                                             onClick={() => setSelectedIndex(idx)}
-                                            style={{
-                                                borderColor: isSelected
-                                                    ? "var(--color-ink-black)"
-                                                    : "var(--color-sand)",
-                                                backgroundColor: isSelected
-                                                    ? "var(--color-warm-canvas)"
-                                                    : "var(--color-pure-white)",
-                                            }}
-                                            className={`w-full flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-left text-xs transition cursor-pointer ${isSelected ? "font-medium" : ""
-                                                }`}
+                                            aria-pressed={isSelected}
+                                            className={`rp-file-row${isSelected ? " is-active" : ""}`}
                                         >
-                                            <span
-                                                style={{ color: "var(--color-ink-black)" }}
-                                                className="truncate"
-                                            >
-                                                {item.outputName}{" "}
-                                                <span style={{ color: "var(--color-warm-gray)" }}>
-                                                    ({item.inputFormat})
-                                                </span>
+                                            <span className="rp-file-row-name">
+                                                {item.outputName}
                                             </span>
-                                            <span
-                                                style={{ color: "var(--color-pewter)" }}
-                                                className="shrink-0"
-                                            >
+                                            <span className="rp-file-row-meta">
                                                 {item.width}×{item.height}px
                                             </span>
                                         </button>
@@ -526,10 +482,7 @@ export function ImageResizerTool() {
                     error={errorMsg}
                     notice={notice}
                 >
-                    <p
-                        style={{ color: "var(--color-pewter)" }}
-                        className="text-xs font-medium"
-                    >
+                    <p className="rp-meta-line">
                         {activeItem
                             ? r.sizeLine
                                 .replace("{origW}", String(activeItem.originalWidth))
@@ -541,12 +494,10 @@ export function ImageResizerTool() {
 
                     <div className="rp-preview-frame">
                         {activeItem && previewUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- local blob URL preview
                             <img src={previewUrl} alt={activeItem.outputName} />
                         ) : (
-                            <span
-                                style={{ color: "var(--color-warm-gray)" }}
-                                className="text-xs"
-                            >
+                            <span className="rp-preview-empty">
                                 {isProcessing ? r.processingNotice : r.emptyPreview}
                             </span>
                         )}
@@ -560,6 +511,7 @@ export function ImageResizerTool() {
                                 disabled={!activeItem || isProcessing}
                                 className="rp-btn-outline"
                             >
+                                <DownloadIcon size={15} />
                                 {r.downloadCurrent}
                             </button>
                             <button
@@ -568,6 +520,7 @@ export function ImageResizerTool() {
                                 disabled={isProcessing || isZipping}
                                 className="rp-btn-primary"
                             >
+                                <LayersIcon size={15} />
                                 {r.downloadAll.replace("{count}", String(results.length))}
                             </button>
                         </div>
@@ -578,6 +531,7 @@ export function ImageResizerTool() {
                             disabled={!activeItem || isProcessing}
                             className="rp-btn-primary w-full"
                         >
+                            <DownloadIcon size={15} />
                             {activeItem
                                 ? r.downloadFormat.replace("{format}", formatLabel)
                                 : r.downloadGeneric}

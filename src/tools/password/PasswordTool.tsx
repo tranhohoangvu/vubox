@@ -4,6 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/context/AppProviders";
 import { ResultPanel } from "@/components/ui/ResultPanel";
 import { useToast } from "@/hooks/useToast";
+import { CopyIcon } from "@/components/icons";
 import {
     calculatePasswordEntropy,
     generatePasswordBatch,
@@ -83,20 +84,20 @@ export function PasswordTool() {
     const noCharsetSelected = !upper && !lower && !numbers && !symbols;
 
     let strengthLabel: string = p.statusEmpty;
-    let strengthColor: string = "var(--color-error)";
+    let strengthColor: string = "var(--error)";
     if (!noCharsetSelected) {
         if (entropy < 40) {
             strengthLabel = p.strengthWeak;
-            strengthColor = "var(--color-error)";
+            strengthColor = "var(--error)";
         } else if (entropy < 60) {
             strengthLabel = p.strengthFair;
-            strengthColor = "var(--color-warning)";
+            strengthColor = "var(--warning)";
         } else if (entropy < 80) {
             strengthLabel = p.strengthStrong;
-            strengthColor = "var(--color-info)";
+            strengthColor = "var(--info)";
         } else {
             strengthLabel = p.strengthVeryStrong;
-            strengthColor = "var(--color-success)";
+            strengthColor = "var(--success)";
         }
     }
     const strengthPercent = noCharsetSelected
@@ -130,14 +131,11 @@ export function PasswordTool() {
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
-                        <div className="flex items-center justify-between mb-2">
-                            <label htmlFor="pw-length" className="rp-label !mb-0">
+                        <div className="rp-range-row">
+                            <label htmlFor="pw-length" className="rp-label">
                                 {p.lengthLabel}
                             </label>
-                            <span
-                                style={{ color: "var(--color-ink-black)" }}
-                                className="text-xs font-semibold"
-                            >
+                            <span className="rp-range-value">
                                 {p.charsUnit.replace("{count}", String(length))}
                             </span>
                         </div>
@@ -148,32 +146,23 @@ export function PasswordTool() {
                             max={64}
                             value={length}
                             onChange={(e) => setLength(Number(e.target.value))}
-                            className="w-full cursor-pointer"
-                            style={{ accentColor: "var(--color-ember-orange)" }}
+                            className="rp-range"
                         />
                     </div>
 
                     <div>
                         <span className="rp-label">{p.charsetLabel}</span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="rp-check-grid">
                             {charsetOptions.map((opt) => (
                                 <label
                                     key={opt.label}
-                                    style={{
-                                        backgroundColor: "var(--color-warm-canvas)",
-                                        borderColor: "var(--color-sand)",
-                                        color: "var(--color-ink-black)",
-                                    }}
-                                    className={`flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs font-medium cursor-pointer select-none ${
-                                        opt.full ? "sm:col-span-2" : ""
-                                    }`}
+                                    className={`rp-check${opt.full ? " is-full" : ""}`}
                                 >
                                     <input
                                         type="checkbox"
                                         checked={opt.checked}
                                         onChange={(e) => opt.setter(e.target.checked)}
-                                        className="h-4 w-4 rounded cursor-pointer shrink-0"
-                                        style={{ accentColor: "var(--color-ember-orange)" }}
+                                        className="rp-check-input"
                                     />
                                     <span>{opt.label}</span>
                                 </label>
@@ -182,11 +171,11 @@ export function PasswordTool() {
                     </div>
 
                     <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="rp-label !mb-0">{p.entropyLabel}</span>
+                        <div className="rp-entropy-head">
+                            <span className="rp-label">{p.entropyLabel}</span>
                             <span
+                                className="rp-entropy-status"
                                 style={{ color: strengthColor }}
-                                className="text-xs font-semibold"
                             >
                                 {noCharsetSelected
                                     ? p.statusEmpty
@@ -221,6 +210,7 @@ export function PasswordTool() {
                                 <button
                                     key={n}
                                     type="button"
+                                    aria-pressed={count === n}
                                     onClick={() => setCount(n)}
                                     className={`rp-chip ${count === n ? "is-active" : ""}`}
                                 >
@@ -250,43 +240,26 @@ export function PasswordTool() {
                     error={noCharsetSelected ? p.noCharsetError : null}
                     notice={notice}
                 >
-                    <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
+                    <div className="rp-preview-frame">
                         {passwords.length > 0 ? (
-                            <div className="w-full h-full overflow-y-auto flex flex-col gap-2">
+                            <div className="rp-pw-list">
                                 {passwords.map((pw, idx) => (
-                                    <div
-                                        key={`${idx}-${pw}`}
-                                        style={{
-                                            backgroundColor: "var(--color-warm-canvas)",
-                                            borderColor: "var(--color-sand)",
-                                        }}
-                                        className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
-                                    >
-                                        <code
-                                            style={{ color: "var(--color-ink-black)" }}
-                                            className="text-xs font-mono break-all select-all"
-                                        >
-                                            {pw}
-                                        </code>
+                                    <div key={`${idx}-${pw}`} className="rp-pw-row">
+                                        <code className="rp-pw-code">{pw}</code>
                                         <button
                                             type="button"
                                             onClick={() => handleCopyOne(pw)}
-                                            className="rp-chip !py-1 !px-2.5 !text-[11px] shrink-0"
+                                            className="rp-icon-btn is-sm"
+                                            aria-label={p.copyOneBtn}
+                                            title={p.copyOneBtn}
                                         >
-                                            {p.copyOneBtn}
+                                            <CopyIcon size={14} />
                                         </button>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                                <span
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs text-center"
-                                >
-                                    {p.emptyOutput}
-                                </span>
-                            </div>
+                            <span className="rp-preview-empty">{p.emptyOutput}</span>
                         )}
                     </div>
 
@@ -296,6 +269,7 @@ export function PasswordTool() {
                         onClick={handleCopyAll}
                         className="rp-btn-primary w-full"
                     >
+                        <CopyIcon size={15} />
                         {passwords.length > 1
                             ? p.copyAllBtn.replace("{count}", String(passwords.length))
                             : p.copySingleBtn}

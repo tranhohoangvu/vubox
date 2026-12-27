@@ -2,6 +2,14 @@
 
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { PdfMode, PdfPageRotationMap, PdfPageThumbnail } from "./engine";
+import {
+    ArrowLeftIcon,
+    ArrowRightIcon,
+    RotateCwIcon,
+    ScissorsIcon,
+    TrashIcon,
+    ZoomInIcon,
+} from "@/components/icons";
 
 interface PdfPageGridProps {
     mode: PdfMode;
@@ -45,73 +53,61 @@ export function PdfPageGrid({
     onRestoreDeleted,
 }: PdfPageGridProps) {
     return (
-        <section
-            style={{
-                backgroundColor: "var(--color-pure-white)",
-                borderColor: "var(--color-sand)",
-            }}
-            className="mt-6 rounded-3xl border p-4 sm:p-5 overflow-x-clip max-w-full"
-        >
-            <div className="space-y-1.5 mb-4">
-                <h2 className="text-sm font-semibold">
-                    {copy.pagesGridTitle}{" "}
-                    <span
-                        style={{ color: "var(--color-warm-gray)" }}
-                        className="font-normal"
-                    >
-                        ({orderedThumbs.length}/{singlePageCount} {copy.pagesUnit})
-                    </span>
-                </h2>
-                <p style={{ color: "var(--color-pewter)" }} className="text-xs">
-                    {mode === "split" ? copy.splitGridHint : copy.cutGridHint}
-                </p>
-                <p style={{ color: "var(--color-pewter)" }} className="text-xs">
-                    {copy.zoomAndReorderHint}
-                </p>
-
-                {(hasCustomOrder || deletedCount > 0) && (
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                        {hasCustomOrder && (
-                            <button
-                                type="button"
-                                onClick={onResetOrder}
-                                className="rp-chip !py-1 !px-2.5 !text-xs"
-                            >
-                                {copy.resetOrderBtn}
-                            </button>
-                        )}
-                        {deletedCount > 0 && (
-                            <>
-                                <span
-                                    role="status"
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="text-xs"
-                                >
-                                    {copy.deletedPagesNotice.replace(
-                                        "{count}",
-                                        String(deletedCount)
-                                    )}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={onRestoreDeleted}
-                                    className="rp-chip !py-1 !px-2.5 !text-xs"
-                                >
-                                    {copy.restoreDeletedBtn}
-                                </button>
-                            </>
-                        )}
+        <section className="rp-pdf-section">
+            <div className="rp-pdf-head">
+                <div>
+                    <h2 className="rp-pdf-title">
+                        {copy.pagesGridTitle}{" "}
+                        <span className="rp-pdf-count">
+                            ({orderedThumbs.length}/{singlePageCount} {copy.pagesUnit})
+                        </span>
+                    </h2>
+                    <div className="rp-pdf-hints">
+                        <p>{mode === "split" ? copy.splitGridHint : copy.cutGridHint}</p>
+                        <p>{copy.zoomAndReorderHint}</p>
                     </div>
-                )}
-
-                {isRenderingThumbs && (
-                    <p style={{ color: "var(--color-warm-gray)" }} className="text-xs">
-                        {copy.renderingThumbs}
-                    </p>
-                )}
+                </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-8 sm:gap-y-5 items-center pr-1 sm:pr-0">
+            {(hasCustomOrder || deletedCount > 0) && (
+                <div className="rp-pdf-tools-row">
+                    {hasCustomOrder && (
+                        <button
+                            type="button"
+                            onClick={onResetOrder}
+                            className="rp-chip is-sm"
+                        >
+                            <RotateCwIcon size={13} />
+                            {copy.resetOrderBtn}
+                        </button>
+                    )}
+                    {deletedCount > 0 && (
+                        <>
+                            <span role="status" className="rp-pdf-banner">
+                                {copy.deletedPagesNotice.replace(
+                                    "{count}",
+                                    String(deletedCount)
+                                )}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={onRestoreDeleted}
+                                className="rp-chip is-sm"
+                            >
+                                {copy.restoreDeletedBtn}
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
+
+            {isRenderingThumbs && (
+                <p className="rp-helper" role="status">
+                    {copy.renderingThumbs}
+                </p>
+            )}
+
+            <div className="rp-page-grid">
                 {orderedThumbs.map((thumb, posIdx) => {
                     const isChecked = selectedPages.includes(thumb.pageIndex);
                     const hasBreakAfter = breakAfterPositions.includes(posIdx);
@@ -130,40 +126,22 @@ export function PdfPageGrid({
                         : 1;
 
                     return (
-                        <div key={thumb.pageIndex} className="relative flex items-center">
+                        <div key={thumb.pageIndex} className="rp-page-cell">
                             <div
-                                style={{
-                                    backgroundColor: isChecked
-                                        ? "var(--color-coral-start)"
-                                        : "var(--color-warm-canvas)",
-                                    borderColor: isChecked
-                                        ? "var(--color-ember-orange)"
-                                        : "var(--color-sand)",
-                                }}
-                                className="w-full rounded-2xl border p-2.5 transition select-none"
+                                className={`rp-page-card${isChecked ? " is-checked" : ""}`}
                             >
-                                <div className="flex items-center justify-between gap-1 mb-2">
-                                    <span
-                                        style={{ color: "var(--color-warm-gray)" }}
-                                        className="text-[11px] font-semibold"
-                                    >
-                                        #{thumb.pageNumber}
-                                    </span>
+                                <div className="rp-page-top">
+                                    <span className="rp-page-num">#{thumb.pageNumber}</span>
 
-                                    <div className="flex items-center gap-1">
+                                    <div className="rp-page-actions">
                                         <button
                                             type="button"
                                             onClick={() => onRotatePage(thumb.pageIndex)}
                                             title={copy.rotatePageTitle}
                                             aria-label={`${copy.rotatePageTitle} (#${thumb.pageNumber})`}
-                                            style={{
-                                                backgroundColor: "var(--color-pure-white)",
-                                                borderColor: "var(--color-sand)",
-                                                color: "var(--color-charcoal)",
-                                            }}
-                                            className="flex h-5 w-5 items-center justify-center rounded-md border text-[10px] cursor-pointer"
+                                            className="rp-icon-btn is-xs"
                                         >
-                                            ↻
+                                            <RotateCwIcon size={12} />
                                         </button>
                                         <button
                                             type="button"
@@ -171,35 +149,25 @@ export function PdfPageGrid({
                                             onClick={() => onDeletePage(thumb.pageIndex)}
                                             title={copy.deletePageTitle}
                                             aria-label={`${copy.deletePageTitle} (#${thumb.pageNumber})`}
-                                            style={{
-                                                backgroundColor: "var(--color-pure-white)",
-                                                borderColor: "var(--color-sand)",
-                                                color: "var(--color-charcoal)",
-                                            }}
-                                            className="flex h-5 w-5 items-center justify-center rounded-md border text-[10px] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                            className="rp-icon-btn is-xs"
                                         >
-                                            ✕
+                                            <TrashIcon size={12} />
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => onOpenZoom(posIdx)}
                                             title={copy.zoomPageBtn}
                                             aria-label={`${copy.zoomPageBtn} (#${thumb.pageNumber})`}
-                                            style={{
-                                                backgroundColor: "var(--color-pure-white)",
-                                                borderColor: "var(--color-sand)",
-                                                color: "var(--color-charcoal)",
-                                            }}
-                                            className="flex h-5 w-5 items-center justify-center rounded-md border text-[10px] cursor-pointer"
+                                            className="rp-icon-btn is-xs"
                                         >
-                                            🔍
+                                            <ZoomInIcon size={12} />
                                         </button>
                                         <input
                                             type="checkbox"
                                             checked={isChecked}
                                             onChange={() => onToggleSelect(thumb.pageIndex)}
                                             aria-label={`${copy.pageLabelPrefix} ${thumb.pageNumber}`}
-                                            className="h-3.5 w-3.5 accent-[#ff764c] cursor-pointer"
+                                            className="rp-check-input"
                                         />
                                     </div>
                                 </div>
@@ -208,16 +176,17 @@ export function PdfPageGrid({
                                     type="button"
                                     onClick={() => onToggleSelect(thumb.pageIndex)}
                                     style={{
-                                        borderColor: "var(--color-sand)",
                                         aspectRatio: `${displayWidth} / ${displayHeight}`,
                                     }}
-                                    className="relative w-full overflow-hidden rounded-xl border bg-white flex items-center justify-center cursor-pointer p-0"
+                                    className="rp-page-thumb"
                                     aria-pressed={isChecked}
+                                    aria-label={`${copy.pageLabelPrefix} ${thumb.pageNumber}`}
                                 >
+                                    {/* eslint-disable-next-line @next/next/no-img-element -- local data URL thumbnail */}
                                     <img
                                         src={thumb.dataUrl}
-                                        alt={`${copy.pageLabelPrefix} ${thumb.pageNumber}`}
-                                        className="absolute inset-0 h-full w-full object-contain transition-transform duration-200"
+                                        alt=""
+                                        className="rp-page-thumb-img"
                                         style={
                                             rotation
                                                 ? {
@@ -229,26 +198,19 @@ export function PdfPageGrid({
                                     />
                                 </button>
 
-                                <div className="mt-2 flex items-center justify-between gap-1">
+                                <div className="rp-page-foot">
                                     <button
                                         type="button"
                                         disabled={posIdx === 0}
                                         onClick={() => onMovePage(posIdx, -1)}
                                         title={copy.moveLeftTitle}
-                                        style={{
-                                            backgroundColor: "var(--color-pure-white)",
-                                            borderColor: "var(--color-sand)",
-                                            color: "var(--color-charcoal)",
-                                        }}
-                                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-[11px] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                        aria-label={`${copy.moveLeftTitle} (#${thumb.pageNumber})`}
+                                        className="rp-icon-btn is-xs"
                                     >
-                                        ←
+                                        <ArrowLeftIcon size={12} />
                                     </button>
 
-                                    <span
-                                        style={{ color: "var(--color-pewter)" }}
-                                        className="truncate text-[11px] text-center flex-1"
-                                    >
+                                    <span className="rp-page-order">
                                         {copy.orderPrefix} {posIdx + 1}/{orderedThumbs.length}
                                     </span>
 
@@ -257,14 +219,10 @@ export function PdfPageGrid({
                                         disabled={posIdx === orderedThumbs.length - 1}
                                         onClick={() => onMovePage(posIdx, 1)}
                                         title={copy.moveRightTitle}
-                                        style={{
-                                            backgroundColor: "var(--color-pure-white)",
-                                            borderColor: "var(--color-sand)",
-                                            color: "var(--color-charcoal)",
-                                        }}
-                                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-[11px] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                        aria-label={`${copy.moveRightTitle} (#${thumb.pageNumber})`}
+                                        className="rp-icon-btn is-xs"
                                     >
-                                        →
+                                        <ArrowRightIcon size={12} />
                                     </button>
                                 </div>
                             </div>
@@ -274,30 +232,19 @@ export function PdfPageGrid({
                                     type="button"
                                     onClick={() => onToggleBreak(posIdx)}
                                     title={
-                                        hasBreakAfter ? copy.removeBreakTitle : copy.addBreakTitle
+                                        hasBreakAfter
+                                            ? copy.removeBreakTitle
+                                            : copy.addBreakTitle
                                     }
                                     aria-label={
-                                        hasBreakAfter ? copy.removeBreakTitle : copy.addBreakTitle
+                                        hasBreakAfter
+                                            ? copy.removeBreakTitle
+                                            : copy.addBreakTitle
                                     }
                                     aria-pressed={hasBreakAfter}
-                                    style={{
-                                        backgroundColor: hasBreakAfter
-                                            ? "var(--color-ember-orange)"
-                                            : "var(--color-pure-white)",
-                                        borderColor: hasBreakAfter
-                                            ? "var(--color-ember-orange)"
-                                            : "var(--color-sand)",
-                                        color: hasBreakAfter
-                                            ? "var(--color-on-accent)"
-                                            : "var(--color-pewter)",
-                                    }}
-                                    className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs shadow-sm transition cursor-pointer sm:-mr-5 sm:ml-1 sm:static sm:translate-x-0 sm:translate-y-0 ${
-                                        posIdx % 2 === 1
-                                            ? "max-sm:absolute max-sm:-bottom-8 max-sm:left-1/2 max-sm:-translate-x-1/2"
-                                            : "max-sm:absolute max-sm:-right-6 max-sm:top-1/2 max-sm:-translate-y-1/2"
-                                    }`}
+                                    className={`rp-break-btn${hasBreakAfter ? " is-active" : ""}`}
                                 >
-                                    ✂
+                                    <ScissorsIcon size={13} />
                                 </button>
                             )}
                         </div>

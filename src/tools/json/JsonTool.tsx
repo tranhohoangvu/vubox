@@ -8,6 +8,12 @@ import { ResultPanel } from "@/components/ui/ResultPanel";
 import { useToast } from "@/hooks/useToast";
 import { downloadText } from "@/lib/download";
 import {
+    CheckIcon,
+    CodeIcon,
+    CopyIcon,
+    DownloadIcon,
+} from "@/components/icons";
+import {
     formatJson,
     minifyJson,
     SAMPLE_JSON,
@@ -161,16 +167,15 @@ export function JsonTool() {
                     </Dropzone>
 
                     <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                            <label htmlFor="json-raw-input" className="rp-label !mb-0">
+                        <div className="rp-inline-actions">
+                            <label htmlFor="json-raw-input" className="rp-label">
                                 {j.inputLabel}
                             </label>
-                            <div className="flex items-center gap-3">
+                            <div className="rp-inline-actions-group">
                                 <button
                                     type="button"
                                     onClick={handleLoadSample}
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
+                                    className="rp-link-btn"
                                 >
                                     {j.loadSampleBtn}
                                 </button>
@@ -178,8 +183,7 @@ export function JsonTool() {
                                     <button
                                         type="button"
                                         onClick={handleClear}
-                                        style={{ color: "var(--color-warm-gray)" }}
-                                        className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
+                                        className="rp-link-btn"
                                     >
                                         {j.clearBtn}
                                     </button>
@@ -197,16 +201,17 @@ export function JsonTool() {
                                 setErrorMsg(null);
                             }}
                             placeholder={j.placeholder}
-                            className="rp-input font-mono text-xs leading-relaxed resize-y"
+                            className="rp-input rp-code-input"
                         />
 
                         {validation.status === "valid" && (
-                            <p className="rp-success mt-2 text-xs font-medium">
-                                ✓ {j.validMsg}
+                            <p className="rp-success rp-helper">
+                                <CheckIcon size={14} />
+                                {j.validMsg}
                             </p>
                         )}
                         {validationMessage && (
-                            <p role="alert" className="rp-alert mt-2 text-xs font-medium">
+                            <p role="alert" className="rp-alert rp-helper">
                                 {validationMessage}
                             </p>
                         )}
@@ -219,6 +224,7 @@ export function JsonTool() {
                                 <button
                                     key={spaces}
                                     type="button"
+                                    aria-pressed={indent === spaces}
                                     onClick={() => handleIndentChange(spaces)}
                                     className={`rp-chip ${indent === spaces ? "is-active" : ""}`}
                                 >
@@ -231,7 +237,7 @@ export function JsonTool() {
                                 onClick={handleToggleSortKeys}
                                 className={`rp-chip ${sortKeys ? "is-active" : ""}`}
                             >
-                                {sortKeys ? "✓ " : ""}
+                                {sortKeys && <CheckIcon size={13} />}
                                 {j.sortKeysLabel}
                             </button>
                         </div>
@@ -245,6 +251,7 @@ export function JsonTool() {
                             onClick={handleFormat}
                             className="rp-btn-primary"
                         >
+                            <CodeIcon size={15} />
                             {j.formatBtn}
                         </button>
                         <button
@@ -268,23 +275,11 @@ export function JsonTool() {
                     }
                     notice={notice}
                 >
-                    <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
+                    <div className="rp-preview-frame is-code">
                         {output ? (
-                            <pre
-                                style={{ color: "var(--color-ink-black)" }}
-                                className="w-full h-full overflow-auto m-0 font-mono text-xs leading-relaxed whitespace-pre"
-                            >
-                                {output}
-                            </pre>
+                            <pre>{output}</pre>
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                                <span
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs text-center"
-                                >
-                                    {j.emptyOutput}
-                                </span>
-                            </div>
+                            <span className="rp-preview-empty">{j.emptyOutput}</span>
                         )}
                     </div>
 
@@ -295,6 +290,7 @@ export function JsonTool() {
                             onClick={handleCopy}
                             className="rp-btn-primary"
                         >
+                            <CopyIcon size={15} />
                             {j.copyBtn}
                         </button>
                         <button
@@ -303,6 +299,7 @@ export function JsonTool() {
                             onClick={handleDownload}
                             className="rp-btn-outline"
                         >
+                            <DownloadIcon size={15} />
                             {j.downloadBtn}
                         </button>
                     </div>

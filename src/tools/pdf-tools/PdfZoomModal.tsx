@@ -3,6 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import {
+    ArrowLeftIcon,
+    ArrowRightIcon,
+    CheckIcon,
+    CloseIcon,
+} from "@/components/icons";
+import {
     createPdfPreviewRenderer,
     PDF_ZOOM_PREVIEW_WIDTH,
     type PdfPageThumbnail,
@@ -174,71 +180,57 @@ export function PdfZoomModal({
 
     const displaySrc = highResUrl ?? thumb.dataUrl;
     const shouldRotateFallback = !highResUrl && rotation !== 0;
+    const scaleClass = zoomScale === 1 ? "is-fit" : zoomScale === 1.5 ? "is-z150" : "is-z200";
 
     return (
-        <div
-            role="dialog"
-            aria-modal="true"
-            onClick={onClose}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4"
-        >
+        <div className="rp-modal-overlay" onClick={onClose}>
             <div
                 ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="pdf-zoom-title"
                 onClick={(e) => e.stopPropagation()}
-                style={{
-                    backgroundColor: "var(--color-pure-white)",
-                    borderColor: "var(--color-sand)",
-                }}
-                className="w-full max-w-5xl max-h-[95vh] rounded-3xl border p-4 sm:p-5 shadow-xl flex flex-col gap-3"
+                className="rp-modal"
             >
-                <div
-                    style={{ borderColor: "var(--color-sand)" }}
-                    className="flex items-center justify-between gap-3 pb-2.5 border-b"
-                >
-                    <div className="text-sm font-semibold">
+                <div className="rp-modal-head">
+                    <h2 id="pdf-zoom-title" className="rp-modal-title">
                         {copy.pageLabelPrefix} #{thumb.pageNumber}{" "}
-                        <span
-                            style={{ color: "var(--color-warm-gray)" }}
-                            className="font-normal text-xs"
-                        >
+                        <span className="rp-modal-meta">
                             · {copy.orderPrefix} {zoomPosition + 1}/{totalPages}
                         </span>
-                    </div>
+                    </h2>
                     <button
                         ref={closeBtnRef}
                         type="button"
                         onClick={onClose}
-                        className="rp-chip !py-1.5 !px-3.5 !text-xs"
+                        className="rp-btn-ghost"
                     >
+                        <CloseIcon size={15} />
                         {copy.closeModalBtn}
                     </button>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span
-                            style={{ color: "var(--color-pewter)" }}
-                            className="text-xs font-medium"
-                        >
+                <div className="rp-modal-toolbar">
+                    <div className="rp-modal-toolbar-group">
+                        <span className="rp-modal-toolbar-label">
                             {copy.zoomLevelLabel}: {Math.round(zoomScale * 100)}%
                         </span>
                         {isLoadingHighRes && (
-                            <span
-                                role="status"
-                                style={{ color: "var(--color-warm-gray)" }}
-                                className="text-[11px]"
-                            >
+                            <span role="status" className="rp-modal-loading">
                                 {copy.zoomHighResLoading}
                             </span>
                         )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="rp-modal-toolbar-group">
                         {zoomPresets.map((preset) => (
                             <button
                                 key={preset.label}
                                 type="button"
+                                aria-pressed={zoomScale === preset.scale}
                                 onClick={() => onChangeScale(preset.scale)}
-                                className={`rp-chip !py-1 !px-2.5 !text-xs ${zoomScale === preset.scale ? "is-active" : ""}`}
+                                className={`rp-chip is-sm ${
+                                    zoomScale === preset.scale ? "is-active" : ""
+                                }`}
                             >
                                 {preset.label}
                             </button>
@@ -246,70 +238,52 @@ export function PdfZoomModal({
                     </div>
                 </div>
 
-                <div
-                    style={{ borderColor: "var(--color-sand)" }}
-                    className="h-[64vh] w-full overflow-auto rounded-2xl border bg-white p-2 flex items-center justify-center"
-                >
+                <div className="rp-modal-stage">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
                     <img
                         src={displaySrc}
                         alt={`${copy.pageLabelPrefix} ${thumb.pageNumber}`}
+                        className={`rp-modal-img ${scaleClass}${
+                            shouldRotateFallback ? " is-rotated" : ""
+                        }`}
                         style={
                             shouldRotateFallback
-                                ? {
-                                      height:
-                                          zoomScale === 1
-                                              ? "100%"
-                                              : `${Math.round(zoomScale * 62)}vh`,
-                                      width: "auto",
-                                      maxWidth: "100%",
-                                      transform: `rotate(${rotation}deg)`,
-                                  }
-                                : zoomScale === 1
-                                  ? { height: "100%", width: "auto", maxWidth: "100%" }
-                                  : {
-                                        height: `${Math.round(zoomScale * 62)}vh`,
-                                        width: "auto",
-                                        maxWidth: "none",
-                                    }
+                                ? { transform: `rotate(${rotation}deg)` }
+                                : undefined
                         }
-                        className="object-contain select-none transition-[height] duration-150"
                     />
                 </div>
 
-                <div className="flex items-center justify-between gap-3 pt-1">
+                <div className="rp-modal-footer">
                     <button
                         type="button"
                         onClick={() => onStep(-1)}
-                        className="rp-chip !py-2 !px-4 !text-xs"
+                        className="rp-btn-outline"
                     >
-                        ← {copy.prevPageBtn}
+                        <ArrowLeftIcon size={15} />
+                        {copy.prevPageBtn}
                     </button>
 
-                    <span
-                        style={{ color: "var(--color-pewter)" }}
-                        className="text-xs text-center"
-                    >
-                        {copy.modalShortcutHint}
-                    </span>
+                    <span className="rp-modal-hint">{copy.modalShortcutHint}</span>
 
                     <button
                         type="button"
                         onClick={() => onStep(1)}
-                        className="rp-chip !py-2 !px-4 !text-xs"
+                        className="rp-btn-outline"
                     >
-                        {copy.nextPageBtn} →
+                        {copy.nextPageBtn}
+                        <ArrowRightIcon size={15} />
                     </button>
                 </div>
 
-                <div className="pt-1">
-                    <button
-                        type="button"
-                        onClick={() => onToggleSelect(thumb.pageIndex)}
-                        className={`rp-btn-primary w-full sm:w-auto !py-2.5 !px-5 !text-xs ${isChecked ? "" : "!opacity-85"}`}
-                    >
-                        {isChecked ? copy.uncheckInModalBtn : copy.checkInModalBtn}
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    onClick={() => onToggleSelect(thumb.pageIndex)}
+                    className="rp-btn-primary w-full sm:w-auto"
+                >
+                    {isChecked && <CheckIcon size={15} />}
+                    {isChecked ? copy.uncheckInModalBtn : copy.checkInModalBtn}
+                </button>
             </div>
         </div>
     );

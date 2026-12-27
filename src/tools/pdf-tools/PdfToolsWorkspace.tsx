@@ -487,14 +487,13 @@ export function PdfToolsWorkspace() {
                         </div>
 
                         <div>
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                                <label className="rp-label !mb-0">{w.inputLabel}</label>
+                            <div className="rp-inline-actions">
+                                <span className="rp-label">{w.inputLabel}</span>
                                 {(singleFile || mergeItems.length > 0) && (
                                     <button
                                         type="button"
                                         onClick={handleClear}
-                                        style={{ color: "var(--color-pewter)" }}
-                                        className="text-xs font-medium underline cursor-pointer whitespace-nowrap"
+                                        className="rp-link-btn"
                                     >
                                         {w.clearBtn}
                                     </button>
@@ -541,18 +540,18 @@ export function PdfToolsWorkspace() {
                                 </label>
 
                                 {singlePageCount > 0 && (
-                                    <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                                    <div className="rp-pdf-range-actions">
                                         <button
                                             type="button"
                                             onClick={handleSelectAllPages}
-                                            className="rp-chip !py-1.5 !px-3 !text-xs"
+                                            className="rp-chip is-sm"
                                         >
                                             {w.selectAllBtn}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={handleClearSelectedPages}
-                                            className="rp-chip !py-1.5 !px-3 !text-xs"
+                                            className="rp-chip is-sm"
                                         >
                                             {w.deselectAllBtn}
                                         </button>
@@ -565,11 +564,9 @@ export function PdfToolsWorkspace() {
                                     value={rangeInput}
                                     onChange={(e) => handleRangeInputChange(e.target.value)}
                                     placeholder={w.rangePlaceholder}
-                                    className="rp-input min-w-0 max-w-full"
+                                    className="rp-input"
                                 />
-                                <p className="rp-dropzone-hint !text-left mt-1.5 break-words">
-                                    {w.cutRangeHint}
-                                </p>
+                                <p className="rp-helper">{w.cutRangeHint}</p>
                             </div>
                         )}
 
@@ -581,18 +578,18 @@ export function PdfToolsWorkspace() {
                                 </label>
 
                                 {singlePageCount > 1 && (
-                                    <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                                    <div className="rp-pdf-range-actions">
                                         <button
                                             type="button"
                                             onClick={handleSplitAllBreaks}
-                                            className="rp-chip !py-1.5 !px-3 !text-xs"
+                                            className="rp-chip is-sm"
                                         >
                                             {w.splitEveryPageBtn}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={handleClearBreaks}
-                                            className="rp-chip !py-1.5 !px-3 !text-xs"
+                                            className="rp-chip is-sm"
                                         >
                                             {w.clearBreaksBtn}
                                         </button>
@@ -605,9 +602,9 @@ export function PdfToolsWorkspace() {
                                     value={rangeInput}
                                     onChange={(e) => handleRangeInputChange(e.target.value)}
                                     placeholder={w.splitPlaceholder}
-                                    className="rp-input min-w-0 max-w-full"
+                                    className="rp-input"
                                 />
-                                <p className="rp-dropzone-hint !text-left mt-1.5 break-words">
+                                <p className="rp-helper">
                                     {breakAfterPositions.length > 0
                                         ? w.activeBreaksHint.replace(
                                               "{count}",

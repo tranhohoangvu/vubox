@@ -7,6 +7,7 @@ import { FieldError } from "@/components/ui/FieldError";
 import { ResultPanel } from "@/components/ui/ResultPanel";
 import { useToast } from "@/hooks/useToast";
 import { downloadBlob, downloadText } from "@/lib/download";
+import { CopyIcon, DownloadIcon } from "@/components/icons";
 import {
     Base64Mode,
     decodeBase64ToUtf8,
@@ -230,36 +231,18 @@ export function Base64Tool() {
                         </span>
                     </Dropzone>
 
-                    <div className="flex items-center gap-3">
-                        <span
-                            style={{ backgroundColor: "var(--color-sand)" }}
-                            className="h-px flex-1"
-                            aria-hidden="true"
-                        />
-                        <span
-                            style={{ color: "var(--color-warm-gray)" }}
-                            className="text-[11px] font-medium"
-                        >
-                            {b.pasteDivider}
-                        </span>
-                        <span
-                            style={{ backgroundColor: "var(--color-sand)" }}
-                            className="h-px flex-1"
-                            aria-hidden="true"
-                        />
-                    </div>
+                    <div className="rp-divider-label">{b.pasteDivider}</div>
 
                     <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                            <label htmlFor="b64-input" className="rp-label !mb-0">
+                        <div className="rp-inline-actions">
+                            <label htmlFor="b64-input" className="rp-label">
                                 {mode === "encode" ? b.inputEncodeLabel : b.inputDecodeLabel}
                             </label>
                             {(inputText || fileEncodedOutput !== null) && (
                                 <button
                                     type="button"
                                     onClick={handleClear}
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
+                                    className="rp-link-btn"
                                 >
                                     {b.clearBtn}
                                 </button>
@@ -279,51 +262,36 @@ export function Base64Tool() {
                             placeholder={
                                 mode === "encode" ? b.placeholderEncode : b.placeholderDecode
                             }
-                            className="rp-input font-mono text-xs leading-relaxed resize-y"
+                            className="rp-input rp-code-input"
                         />
 
                         <FieldError
                             message={hasDecodeError ? b.invalidBase64Error : errorMsg}
-                            className="mt-2"
+                            className="rp-helper"
                         />
                     </div>
                 </div>
 
                 <ResultPanel title={b.resultTitle} meta={resultMeta} notice={notice}>
-                    <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
+                    <div
+                        className={`rp-preview-frame${
+                            decodedFile && !decodedFile.isText ? "" : " is-code"
+                        }`}
+                    >
                         {decodedFile && !decodedFile.isText ? (
-                            <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-center">
-                                <span
-                                    style={{ color: "var(--color-ink-black)" }}
-                                    className="text-xs font-semibold"
-                                >
+                            <span className="rp-preview-empty">
+                                <strong>
                                     {b.binarySummary
                                         .replace("{mime}", decodedFile.mime)
                                         .replace("{size}", decodedFile.sizeLabel)}
-                                </span>
-                                <span
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs"
-                                >
-                                    {b.binaryHint}
-                                </span>
-                            </div>
+                                </strong>
+                                <br />
+                                {b.binaryHint}
+                            </span>
                         ) : outputText ? (
-                            <pre
-                                style={{ color: "var(--color-ink-black)" }}
-                                className="w-full h-full overflow-auto m-0 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
-                            >
-                                {outputText}
-                            </pre>
+                            <pre className="is-wrap">{outputText}</pre>
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                                <span
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs text-center"
-                                >
-                                    {b.emptyOutput}
-                                </span>
-                            </div>
+                            <span className="rp-preview-empty">{b.emptyOutput}</span>
                         )}
                     </div>
 
@@ -334,6 +302,7 @@ export function Base64Tool() {
                             onClick={handleCopy}
                             className="rp-btn-primary"
                         >
+                            <CopyIcon size={15} />
                             {b.copyBtn}
                         </button>
                         <button
@@ -342,6 +311,7 @@ export function Base64Tool() {
                             onClick={handleDownload}
                             className="rp-btn-outline"
                         >
+                            <DownloadIcon size={15} />
                             {decodedFile
                                 ? b.downloadOriginalBtn.replace("{ext}", decodedFile.ext)
                                 : b.downloadBtn}

@@ -6,6 +6,7 @@ import { Dropzone } from "@/components/ui/Dropzone";
 import { ResultPanel } from "@/components/ui/ResultPanel";
 import { useToast } from "@/hooks/useToast";
 import { downloadText } from "@/lib/download";
+import { CopyIcon, DownloadIcon } from "@/components/icons";
 import {
     applyTransform,
     computeTextStats,
@@ -125,16 +126,15 @@ export function TextTool() {
                     </Dropzone>
 
                     <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                            <label htmlFor="text-tool-input" className="rp-label !mb-0">
+                        <div className="rp-inline-actions">
+                            <label htmlFor="text-tool-input" className="rp-label">
                                 {tx.inputLabel}
                             </label>
                             {sourceText && (
                                 <button
                                     type="button"
                                     onClick={handleClear}
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
+                                    className="rp-link-btn"
                                 >
                                     {tx.clearBtn}
                                 </button>
@@ -154,37 +154,26 @@ export function TextTool() {
                                 }
                             }}
                             placeholder={tx.placeholder}
-                            className="rp-input text-sm leading-relaxed resize-y"
+                            className="rp-input rp-textarea"
                         />
                         {errorMsg && (
-                            <p role="alert" className="rp-alert mt-2 text-xs font-medium">
+                            <p role="alert" className="rp-alert rp-helper">
                                 {errorMsg}
                             </p>
                         )}
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="rp-stat-grid" role="status" aria-live="polite">
                         {statCards.map((item) => (
-                            <div
-                                key={item.label}
-                                style={{
-                                    backgroundColor: "var(--color-warm-canvas)",
-                                    borderColor: "var(--color-sand)",
-                                }}
-                                className="rounded-2xl border px-3 py-2.5"
-                            >
-                                <div
-                                    style={{ color: "var(--color-pewter)" }}
-                                    className="text-[11px] font-medium"
-                                >
-                                    {item.label}
-                                </div>
-                                <div
-                                    style={{ color: "var(--color-ink-black)" }}
-                                    className="text-base font-semibold mt-0.5"
+                            <div key={item.label} className="rp-stat">
+                                <span className="rp-stat-label">{item.label}</span>
+                                <span
+                                    className={`rp-stat-value${
+                                        item.label === tx.statReadingTime ? " is-small" : ""
+                                    }`}
                                 >
                                     {item.value}
-                                </div>
+                                </span>
                             </div>
                         ))}
                     </div>
@@ -196,6 +185,7 @@ export function TextTool() {
                                 <button
                                     key={id}
                                     type="button"
+                                    aria-pressed={activeAction === id}
                                     onClick={() => handleTransform(id)}
                                     className={`rp-chip ${activeAction === id ? "is-active" : ""}`}
                                 >
@@ -215,23 +205,11 @@ export function TextTool() {
                     }
                     notice={notice}
                 >
-                    <div className="rp-preview-frame !h-60 !items-stretch !justify-start !p-3">
+                    <div className="rp-preview-frame is-code">
                         {displayOutput ? (
-                            <pre
-                                style={{ color: "var(--color-ink-black)" }}
-                                className="w-full h-full overflow-auto m-0 text-xs leading-relaxed whitespace-pre-wrap break-words"
-                            >
-                                {displayOutput}
-                            </pre>
+                            <pre className="is-wrap">{displayOutput}</pre>
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                                <span
-                                    style={{ color: "var(--color-warm-gray)" }}
-                                    className="text-xs text-center"
-                                >
-                                    {tx.emptyOutput}
-                                </span>
-                            </div>
+                            <span className="rp-preview-empty">{tx.emptyOutput}</span>
                         )}
                     </div>
 
@@ -242,6 +220,7 @@ export function TextTool() {
                             onClick={handleCopyResult}
                             className="rp-btn-primary"
                         >
+                            <CopyIcon size={15} />
                             {tx.copyBtn}
                         </button>
                         <button
@@ -250,6 +229,7 @@ export function TextTool() {
                             onClick={handleDownload}
                             className="rp-btn-outline"
                         >
+                            <DownloadIcon size={15} />
                             {tx.downloadBtn}
                         </button>
                     </div>

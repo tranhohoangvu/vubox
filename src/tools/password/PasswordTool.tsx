@@ -1,79 +1,44 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { useApp } from "@/context/AppProviders";
+import { generatePasswordBatch } from "./password-engine";
 
-const UPPER_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const LOWER_CHARS = "abcdefghijklmnopqrstuvwxyz";
-const NUMBER_CHARS = "0123456789";
-const SYMBOL_CHARS = "!@#$%^&*()-_=+[]{};:,.?";
-
-function generateSinglePassword(
-    length: number,
-    options: { upper: boolean; lower: boolean; numbers: boolean; symbols: boolean }
-): string {
-    const pools: string[] = [];
-    if (options.upper) pools.push(UPPER_CHARS);
-    if (options.lower) pools.push(LOWER_CHARS);
-    if (options.numbers) pools.push(NUMBER_CHARS);
-    if (options.symbols) pools.push(SYMBOL_CHARS);
-
-    if (pools.length === 0) return "";
-
-    const combined = pools.join("");
-    const result: string[] = [];
-
-    const randomBuffer = new Uint32Array(length);
-    window.crypto.getRandomValues(randomBuffer);
-
-    // Đảm bảo mỗi nhóm ký tự được bật có ít nhất 1 ký tự khi độ dài đủ lớn
-    pools.forEach((pool, idx) => {
-        if (idx < length) {
-            result.push(pool[randomBuffer[idx] % pool.length]);
-        }
-    });
-
-    for (let i = result.length; i < length; i += 1) {
-        result.push(combined[randomBuffer[i] % combined.length]);
-    }
-
-    // Xáo trộn bằng Fisher-Yates
-    const shuffleBuf = new Uint32Array(result.length);
-    window.crypto.getRandomValues(shuffleBuf);
-    for (let i = result.length - 1; i > 0; i -= 1) {
-        const j = shuffleBuf[i] % (i + 1);
-        const tmp = result[i];
-        result[i] = result[j];
-        result[j] = tmp;
-    }
-
-    return result.join("");
-}
+const emptySubscribe = () => () => {};
 
 export function PasswordTool() {
+    const { t } = useApp();
+    const p = t.passwordWorkspace;
+
+    const isClient = useSyncExternalStore(
+        emptySubscribe,
+        () => true,
+        () => false
+    );
     const [length, setLength] = useState<number>(16);
     const [count, setCount] = useState<number>(1);
     const [upper, setUpper] = useState<boolean>(true);
     const [lower, setLower] = useState<boolean>(true);
     const [numbers, setNumbers] = useState<boolean>(true);
     const [symbols, setSymbols] = useState<boolean>(true);
-    const [passwords, setPasswords] = useState<string[]>([]);
+    const [nonce, setNonce] = useState<number>(0);
     const [notice, setNotice] = useState("");
 
-    const regenerate = useCallback(() => {
-        const opts = { upper, lower, numbers, symbols };
-        if (!upper && !lower && !numbers && !symbols) {
-            setPasswords([]);
-            return;
-        }
-        const next = Array.from({ length: count }, () =>
-            generateSinglePassword(length, opts)
-        );
-        setPasswords(next);
-    }, [length, count, upper, lower, numbers, symbols]);
+    const passwords = useMemo(() => {
+        if (!isClient) return [];
+        void nonce;
+        return generatePasswordBatch(length, count, {
+            upper,
+            lower,
+            numbers,
+            symbols,
+        });
+    }, [isClient, length, count, upper, lower, numbers, symbols, nonce]);
 
-    useEffect(() => {
-        regenerate();
-    }, [regenerate]);
+    function regenerate() {
+        if (!upper && !lower && !numbers && !symbols) return;
+        setNonce((prev) => prev + 1);
+    }
 
     function flashNotice(msg: string) {
         setNotice(msg);
@@ -83,9 +48,9 @@ export function PasswordTool() {
     async function handleCopyOne(pw: string) {
         try {
             await navigator.clipboard.writeText(pw);
-            flashNotice("Đã sao chép mật khẩu.");
+            flashNotice(p.copiedOneNotice);
         } catch {
-            flashNotice("Không thể sao chép tự động trên trình duyệt này.");
+            flashNotice(p.copyUnsupportedNotice);
         }
     }
 
@@ -95,11 +60,11 @@ export function PasswordTool() {
             await navigator.clipboard.writeText(passwords.join("\n"));
             flashNotice(
                 passwords.length > 1
-                    ? `Đã sao chép ${passwords.length} mật khẩu.`
-                    : "Đã sao chép mật khẩu."
+                    ? p.copiedManyNotice.replace("{count}", String(passwords.length))
+                    : p.copiedOneNotice
             );
         } catch {
-            flashNotice("Không thể sao chép tự động trên trình duyệt này.");
+            flashNotice(p.copyUnsupportedNotice);
         }
     }
 
@@ -107,24 +72,22 @@ export function PasswordTool() {
 
     return (
         <div>
-            <div className="rp-eyebrow">Password Generator · Crypto Random</div>
-            <h1 className="rp-display">Tạo mật khẩu ngẫu nhiên.</h1>
-            <p className="rp-lead">
-                Sinh mật khẩu mạnh ngay trên trình duyệt bằng bộ sinh số ngẫu nhiên bảo mật <code>crypto.getRandomValues</code>.
-            </p>
+            <div className="rp-eyebrow">{p.eyebrow}</div>
+            <h1 className="rp-display">{p.title}</h1>
+            <p className="rp-lead">{p.lead}</p>
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
                         <div className="flex items-center justify-between mb-2">
                             <label htmlFor="pw-length" className="rp-label !mb-0">
-                                Độ dài mật khẩu
+                                {p.lengthLabel}
                             </label>
                             <span
                                 style={{ color: "var(--color-ink-black)" }}
                                 className="text-xs font-semibold"
                             >
-                                {length} ký tự
+                                {p.charsUnit.replace("{count}", String(length))}
                             </span>
                         </div>
                         <input
@@ -140,13 +103,13 @@ export function PasswordTool() {
                     </div>
 
                     <div>
-                        <span className="rp-label">Thành phần ký tự</span>
+                        <span className="rp-label">{p.charsetLabel}</span>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             {[
-                                { label: "Chữ hoa (A–Z)", checked: upper, setter: setUpper },
-                                { label: "Chữ thường (a–z)", checked: lower, setter: setLower },
-                                { label: "Chữ số (0–9)", checked: numbers, setter: setNumbers },
-                                { label: "Ký tự đặc biệt (!@#...)", checked: symbols, setter: setSymbols },
+                                { label: p.optUpper, checked: upper, setter: setUpper },
+                                { label: p.optLower, checked: lower, setter: setLower },
+                                { label: p.optNumbers, checked: numbers, setter: setNumbers },
+                                { label: p.optSymbols, checked: symbols, setter: setSymbols },
                             ].map((opt) => (
                                 <label
                                     key={opt.label}
@@ -171,7 +134,7 @@ export function PasswordTool() {
                     </div>
 
                     <div>
-                        <span className="rp-label">Số lượng mật khẩu</span>
+                        <span className="rp-label">{p.countLabel}</span>
                         <div className="rp-chips">
                             {[1, 5, 10].map((n) => (
                                 <button
@@ -180,7 +143,7 @@ export function PasswordTool() {
                                     onClick={() => setCount(n)}
                                     className={`rp-chip ${count === n ? "is-active" : ""}`}
                                 >
-                                    {n} mật khẩu
+                                    {p.countItem.replace("{count}", String(n))}
                                 </button>
                             ))}
                         </div>
@@ -191,7 +154,7 @@ export function PasswordTool() {
                             style={{ color: "var(--color-burnt-rust)" }}
                             className="text-xs font-medium"
                         >
-                            Hãy chọn ít nhất một nhóm ký tự để tạo mật khẩu.
+                            {p.noCharsetError}
                         </p>
                     )}
 
@@ -201,22 +164,22 @@ export function PasswordTool() {
                         onClick={regenerate}
                         className="rp-btn-primary w-full"
                     >
-                        Tạo lại mật khẩu
+                        {p.regenerateBtn}
                     </button>
                 </div>
 
                 <div className="flex flex-col gap-4 min-w-0">
-                    <aside className="rp-note-card !mt-0 !p-5" aria-label="Lưu ý mật khẩu">
-                        <h2 className="rp-note-title !mb-2">Lưu ý bảo mật mật khẩu</h2>
+                    <aside className="rp-note-card !mt-0 !p-5" aria-label={p.noteAriaLabel}>
+                        <h2 className="rp-note-title !mb-2">{p.noteTitle}</h2>
                         <ul className="rp-note-list !gap-1.5 !text-xs">
                             <li>
-                                <strong>Ngẫu nhiên thực sự:</strong> Sử dụng <code>crypto.getRandomValues</code> thay vì <code>Math.random()</code>.
+                                <strong>{p.note1Lead}</strong> {p.note1Body}
                             </li>
                             <li>
-                                <strong>Không lưu lịch sử:</strong> Mật khẩu chỉ tồn tại trên bộ nhớ phiên hiện tại và không gửi đi đâu.
+                                <strong>{p.note2Lead}</strong> {p.note2Body}
                             </li>
                             <li>
-                                <strong>Mỗi tài khoản một mật khẩu:</strong> Nên dùng trình quản lý mật khẩu để lưu an toàn.
+                                <strong>{p.note3Lead}</strong> {p.note3Body}
                             </li>
                         </ul>
                     </aside>
@@ -224,10 +187,12 @@ export function PasswordTool() {
                     <div className="rp-card-coral">
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                Kết quả
+                                {p.resultTitle}
                             </span>
                             <span className="text-xs font-medium opacity-80">
-                                {passwords.length > 0 ? `${length} ký tự` : "Chưa có"}
+                                {passwords.length > 0
+                                    ? p.charsUnit.replace("{count}", String(length))
+                                    : p.statusEmpty}
                             </span>
                         </div>
 
@@ -254,7 +219,7 @@ export function PasswordTool() {
                                                 onClick={() => handleCopyOne(pw)}
                                                 className="rp-chip !py-1 !px-2.5 !text-[11px] shrink-0"
                                             >
-                                                Copy
+                                                {p.copyOneBtn}
                                             </button>
                                         </div>
                                     ))}
@@ -265,7 +230,7 @@ export function PasswordTool() {
                                         style={{ color: "var(--color-warm-gray)" }}
                                         className="text-xs text-center"
                                     >
-                                        Chọn nhóm ký tự để sinh mật khẩu.
+                                        {p.emptyOutput}
                                     </span>
                                 </div>
                             )}
@@ -278,8 +243,8 @@ export function PasswordTool() {
                             className="rp-btn-primary w-full"
                         >
                             {passwords.length > 1
-                                ? `Sao chép tất cả (${passwords.length})`
-                                : "Sao chép mật khẩu"}
+                                ? p.copyAllBtn.replace("{count}", String(passwords.length))
+                                : p.copySingleBtn}
                         </button>
 
                         {notice && (

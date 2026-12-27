@@ -5,7 +5,7 @@ import {
     ReactNode,
     useContext,
     useEffect,
-    useState,
+    useSyncExternalStore,
 } from "react";
 import { DICTIONARIES, Dictionary, Locale } from "@/i18n/dictionaries";
 
@@ -24,36 +24,56 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 const THEME_STORAGE_KEY = "vubox-theme";
 const LOCALE_STORAGE_KEY = "vubox-locale";
+const STORAGE_CHANGE_EVENT = "vubox-storage-change";
+
+function subscribeToPrefs(callback: () => void) {
+    window.addEventListener("storage", callback);
+    window.addEventListener(STORAGE_CHANGE_EVENT, callback);
+    return () => {
+        window.removeEventListener("storage", callback);
+        window.removeEventListener(STORAGE_CHANGE_EVENT, callback);
+    };
+}
+
+function getThemeSnapshot(): ThemeMode {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return saved === "dark" || saved === "light" ? saved : "light";
+}
+
+function getLocaleSnapshot(): Locale {
+    const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    return saved === "vi" || saved === "en" ? saved : "vi";
+}
 
 export function AppProviders({ children }: { children: ReactNode }) {
-    const [theme, setTheme] = useState<ThemeMode>("light");
-    const [locale, setLocaleState] = useState<Locale>("vi");
+    const theme = useSyncExternalStore<ThemeMode>(
+        subscribeToPrefs,
+        getThemeSnapshot,
+        (): ThemeMode => "light"
+    );
+    const locale = useSyncExternalStore<Locale>(
+        subscribeToPrefs,
+        getLocaleSnapshot,
+        (): Locale => "vi"
+    );
 
     useEffect(() => {
-        const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-        if (savedTheme === "dark" || savedTheme === "light") {
-            setTheme(savedTheme);
-            document.documentElement.setAttribute("data-theme", savedTheme);
-        }
+        document.documentElement.setAttribute("data-theme", theme);
+    }, [theme]);
 
-        const savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-        if (savedLocale === "vi" || savedLocale === "en") {
-            setLocaleState(savedLocale);
-            document.documentElement.lang = savedLocale;
-        }
-    }, []);
+    useEffect(() => {
+        document.documentElement.lang = locale;
+    }, [locale]);
 
     function toggleTheme() {
         const next: ThemeMode = theme === "light" ? "dark" : "light";
-        setTheme(next);
-        document.documentElement.setAttribute("data-theme", next);
         window.localStorage.setItem(THEME_STORAGE_KEY, next);
+        window.dispatchEvent(new Event(STORAGE_CHANGE_EVENT));
     }
 
     function setLocale(next: Locale) {
-        setLocaleState(next);
-        document.documentElement.lang = next;
         window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+        window.dispatchEvent(new Event(STORAGE_CHANGE_EVENT));
     }
 
     function toggleLocale() {

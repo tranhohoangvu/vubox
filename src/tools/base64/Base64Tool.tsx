@@ -1,57 +1,46 @@
 "use client";
 
 import { ChangeEvent, useMemo, useState } from "react";
-
-type Base64Mode = "encode" | "decode";
-
-function encodeUtf8ToBase64(text: string): string {
-    const bytes = new TextEncoder().encode(text);
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 1) {
-        binary += String.fromCharCode(bytes[i]);
-    }
-    return btoa(binary);
-}
-
-function decodeBase64ToUtf8(b64: string): string {
-    const cleaned = b64.includes(",") ? b64.split(",")[1].trim() : b64.trim();
-    const binary = atob(cleaned);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) {
-        bytes[i] = binary.charCodeAt(i);
-    }
-    return new TextDecoder().decode(bytes);
-}
+import { useApp } from "@/context/AppProviders";
+import {
+    Base64Mode,
+    decodeBase64ToUtf8,
+    encodeUtf8ToBase64,
+    extractBase64Payload,
+    MAX_BASE64_FILE_BYTES,
+} from "./base64-engine";
 
 export function Base64Tool() {
+    const { t } = useApp();
+    const b = t.base64Workspace;
+
     const [mode, setMode] = useState<Base64Mode>("encode");
     const [inputText, setInputText] = useState("");
     const [fileName, setFileName] = useState<string | null>(null);
+    const [fileEncodedOutput, setFileEncodedOutput] = useState<string | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
 
-    const outputText = useMemo(() => {
-        if (!inputText.trim()) return "";
+    const { outputText, hasDecodeError } = useMemo(() => {
+        if (mode === "encode" && fileEncodedOutput !== null) {
+            return { outputText: fileEncodedOutput, hasDecodeError: false };
+        }
+        if (!inputText.trim()) {
+            return { outputText: "", hasDecodeError: false };
+        }
         try {
             const res =
                 mode === "encode"
                     ? encodeUtf8ToBase64(inputText)
                     : decodeBase64ToUtf8(inputText);
-            return res;
+            return { outputText: res, hasDecodeError: false };
         } catch {
-            return "";
+            return {
+                outputText: "",
+                hasDecodeError: mode === "decode",
+            };
         }
-    }, [inputText, mode]);
-
-    const hasDecodeError = useMemo(() => {
-        if (mode !== "decode" || !inputText.trim()) return false;
-        try {
-            decodeBase64ToUtf8(inputText);
-            return false;
-        } catch {
-            return true;
-        }
-    }, [inputText, mode]);
+    }, [inputText, mode, fileEncodedOutput]);
 
     function flashNotice(msg: string) {
         setNotice(msg);
@@ -61,25 +50,40 @@ export function Base64Tool() {
     function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
         if (!file) return;
+
+        if (file.size > MAX_BASE64_FILE_BYTES) {
+            setErrorMsg(b.fileTooLargeError);
+            e.target.value = "";
+            return;
+        }
+
         setErrorMsg(null);
         setFileName(file.name);
 
         const reader = new FileReader();
+        reader.onerror = () => {
+            setFileName(null);
+            setFileEncodedOutput(null);
+            setErrorMsg(b.fileReadError);
+        };
         reader.onload = () => {
             const result = typeof reader.result === "string" ? reader.result : "";
             if (mode === "encode") {
-                const base64Part = result.includes(",") ? result.split(",")[1] : result;
-                setInputText(base64Part);
+                setInputText("");
+                setFileEncodedOutput(extractBase64Payload(result));
             } else {
+                setFileEncodedOutput(null);
                 setInputText(result);
             }
         };
         reader.readAsDataURL(file);
+        e.target.value = "";
     }
 
     function handleClear() {
         setInputText("");
         setFileName(null);
+        setFileEncodedOutput(null);
         setErrorMsg(null);
     }
 
@@ -87,9 +91,9 @@ export function Base64Tool() {
         if (!outputText) return;
         try {
             await navigator.clipboard.writeText(outputText);
-            flashNotice("Đã sao chép kết quả Base64.");
+            flashNotice(b.copiedNotice);
         } catch {
-            flashNotice("Không thể sao chép tự động trên trình duyệt này.");
+            flashNotice(b.copyUnsupportedNotice);
         }
     }
 
@@ -102,21 +106,19 @@ export function Base64Tool() {
         a.download = mode === "encode" ? "vubox-encoded.txt" : "vubox-decoded.txt";
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        flashNotice("Đã tải tệp kết quả.");
+        flashNotice(b.downloadedNotice);
     }
 
     return (
         <div>
-            <div className="rp-eyebrow">Base64 · UTF-8 · Encode & Decode</div>
-            <h1 className="rp-display">Base64 Encode & Decode.</h1>
-            <p className="rp-lead">
-                Mã hóa và giải mã chuỗi văn bản UTF-8 (hỗ trợ tiếng Việt) hoặc tệp nhỏ ngay trên trình duyệt.
-            </p>
+            <div className="rp-eyebrow">{b.eyebrow}</div>
+            <h1 className="rp-display">{b.title}</h1>
+            <p className="rp-lead">{b.lead}</p>
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
-                        <span className="rp-label">Chế độ xử lý</span>
+                        <span className="rp-label">{b.modeLabel}</span>
                         <div className="rp-seg" role="tablist">
                             <button
                                 type="button"
@@ -124,11 +126,12 @@ export function Base64Tool() {
                                 aria-selected={mode === "encode"}
                                 onClick={() => {
                                     setMode("encode");
+                                    setFileEncodedOutput(null);
                                     setErrorMsg(null);
                                 }}
                                 className={`rp-seg-btn ${mode === "encode" ? "is-active" : ""}`}
                             >
-                                Mã hóa (Encode)
+                                {b.modeEncode}
                             </button>
                             <button
                                 type="button"
@@ -136,11 +139,12 @@ export function Base64Tool() {
                                 aria-selected={mode === "decode"}
                                 onClick={() => {
                                     setMode("decode");
+                                    setFileEncodedOutput(null);
                                     setErrorMsg(null);
                                 }}
                                 className={`rp-seg-btn ${mode === "decode" ? "is-active" : ""}`}
                             >
-                                Giải mã (Decode)
+                                {b.modeDecode}
                             </button>
                         </div>
                     </div>
@@ -148,28 +152,28 @@ export function Base64Tool() {
                     <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                             <label htmlFor="b64-input" className="rp-label !mb-0">
-                                {mode === "encode" ? "Văn bản cần mã hóa" : "Chuỗi Base64 cần giải mã"}
+                                {mode === "encode" ? b.inputEncodeLabel : b.inputDecodeLabel}
                             </label>
                             <div className="flex items-center gap-3">
                                 <label
                                     style={{ color: "var(--color-pewter)" }}
                                     className="text-xs font-medium underline cursor-pointer"
                                 >
-                                    Chọn tệp
+                                    {b.pickFileBtn}
                                     <input
                                         type="file"
                                         onChange={handleFileUpload}
                                         className="hidden"
                                     />
                                 </label>
-                                {inputText && (
+                                {(inputText || fileEncodedOutput !== null) && (
                                     <button
                                         type="button"
                                         onClick={handleClear}
                                         style={{ color: "var(--color-warm-gray)" }}
                                         className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
                                     >
-                                        Xóa
+                                        {b.clearBtn}
                                     </button>
                                 )}
                             </div>
@@ -180,7 +184,7 @@ export function Base64Tool() {
                                 style={{ color: "var(--color-pewter)" }}
                                 className="mb-2 text-xs"
                             >
-                                Tệp đã chọn: <strong>{fileName}</strong>
+                                {b.selectedFileLabel} <strong>{fileName}</strong>
                             </p>
                         )}
 
@@ -190,12 +194,12 @@ export function Base64Tool() {
                             value={inputText}
                             onChange={(e) => {
                                 setInputText(e.target.value);
+                                setFileEncodedOutput(null);
+                                setFileName(null);
                                 setErrorMsg(null);
                             }}
                             placeholder={
-                                mode === "encode"
-                                    ? "Nhập nội dung văn bản..."
-                                    : "Dán chuỗi Base64 vào đây..."
+                                mode === "encode" ? b.placeholderEncode : b.placeholderDecode
                             }
                             className="rp-input font-mono text-xs leading-relaxed resize-y"
                         />
@@ -205,7 +209,7 @@ export function Base64Tool() {
                                 style={{ color: "var(--color-burnt-rust)" }}
                                 className="mt-2 text-xs font-medium"
                             >
-                                Chuỗi Base64 không hợp lệ hoặc bị thiếu ký tự padding.
+                                {b.invalidBase64Error}
                             </p>
                         )}
                         {errorMsg && (
@@ -220,18 +224,17 @@ export function Base64Tool() {
                 </div>
 
                 <div className="flex flex-col gap-4 min-w-0">
-                    <aside className="rp-note-card !mt-0 !p-5" aria-label="Lưu ý Base64">
-                        <h2 className="rp-note-title !mb-2">Lưu ý khi dùng Base64</h2>
+                    <aside className="rp-note-card !mt-0 !p-5" aria-label={b.noteAriaLabel}>
+                        <h2 className="rp-note-title !mb-2">{b.noteTitle}</h2>
                         <ul className="rp-note-list !gap-1.5 !text-xs">
                             <li>
-                                <strong>Hỗ trợ UTF-8:</strong> Mã hóa/giải mã đầy đủ tiếng Việt có dấu và ký tự đặc biệt.
+                                <strong>{b.note1Lead}</strong> {b.note1Body}
                             </li>
                             <li>
-                                <strong>Tiền tố Data URL:</strong> Khi giải mã chuỗi có dạng{" "}
-                                <code>data:...;base64,</code>, công cụ tự tách phần dữ liệu sau dấu phẩy.
+                                <strong>{b.note2Lead}</strong> {b.note2Body}
                             </li>
                             <li>
-                                <strong>Kích thước tệp:</strong> Nên dùng với tệp nhẹ để trình duyệt xử lý mượt.
+                                <strong>{b.note3Lead}</strong> {b.note3Body}
                             </li>
                         </ul>
                     </aside>
@@ -239,10 +242,12 @@ export function Base64Tool() {
                     <div className="rp-card-coral">
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                Kết quả
+                                {b.resultTitle}
                             </span>
                             <span className="text-xs font-medium opacity-80">
-                                {outputText ? `${outputText.length} ký tự` : "Chờ xử lý"}
+                                {outputText
+                                    ? b.charCountMeta.replace("{count}", String(outputText.length))
+                                    : b.statusWaiting}
                             </span>
                         </div>
 
@@ -260,7 +265,7 @@ export function Base64Tool() {
                                         style={{ color: "var(--color-warm-gray)" }}
                                         className="text-xs text-center"
                                     >
-                                        Nhập nội dung bên trái để xem kết quả.
+                                        {b.emptyOutput}
                                     </span>
                                 </div>
                             )}
@@ -273,7 +278,7 @@ export function Base64Tool() {
                                 onClick={handleCopy}
                                 className="rp-btn-primary"
                             >
-                                Sao chép
+                                {b.copyBtn}
                             </button>
                             <button
                                 type="button"
@@ -281,7 +286,7 @@ export function Base64Tool() {
                                 onClick={handleDownload}
                                 className="rp-btn-outline"
                             >
-                                Tải .txt
+                                {b.downloadBtn}
                             </button>
                         </div>
 

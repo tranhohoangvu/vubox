@@ -1,8 +1,7 @@
 "use client";
 
-import { ChangeEvent, DragEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppProviders";
-import { DICTIONARIES, type Dictionary } from "@/i18n/dictionaries";
 import {
     ConvertedImageItem,
     convertSingleImage,
@@ -19,7 +18,7 @@ const FORMATS: { id: ImageFormat; label: string }[] = [
 
 export function ImageConverterTool() {
     const { t } = useApp();
-    const c = (t as Partial<Dictionary>).converterWorkspace ?? DICTIONARIES.vi.converterWorkspace;
+    const c = t.converterWorkspace;
 
     const [files, setFiles] = useState<File[]>([]);
     const [targetFormat, setTargetFormat] = useState<ImageFormat>("webp");
@@ -27,34 +26,69 @@ export function ImageConverterTool() {
     const [results, setResults] = useState<ConvertedImageItem[]>([]);
     const [selectedIndex, setSelectedIndex] = useState<number>(0);
     const [isDragging, setIsDragging] = useState(false);
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (files.length === 0) {
-            setResults([]);
             return;
         }
 
         let cancelled = false;
-        Promise.all(
-            files.map((f) => convertSingleImage(f, targetFormat, quality))
-        ).then((items) => {
-            if (!cancelled) {
-                setResults(items);
-                setSelectedIndex((prev) => (prev < items.length ? prev : 0));
-            }
-        });
+        const timer = window.setTimeout(() => {
+            setIsProcessing(true);
+            setErrorMsg(null);
+
+            Promise.allSettled(
+                files.map((f) => convertSingleImage(f, targetFormat, quality))
+            )
+                .then((settled) => {
+                    if (cancelled) return;
+                    const okItems = settled
+                        .filter(
+                            (r): r is PromiseFulfilledResult<ConvertedImageItem> =>
+                                r.status === "fulfilled"
+                        )
+                        .map((r) => r.value);
+                    const failedCount = settled.length - okItems.length;
+
+                    setResults(okItems);
+                    setSelectedIndex((prev) => (prev < okItems.length ? prev : 0));
+
+                    if (okItems.length === 0) {
+                        setErrorMsg(c.errorNotice);
+                    } else if (failedCount > 0) {
+                        setErrorMsg(
+                            c.partialErrorNotice.replace("{count}", String(failedCount))
+                        );
+                    }
+                })
+                .catch(() => {
+                    if (!cancelled) {
+                        setResults([]);
+                        setErrorMsg(c.errorNotice);
+                    }
+                })
+                .finally(() => {
+                    if (!cancelled) {
+                        setIsProcessing(false);
+                    }
+                });
+        }, 120);
 
         return () => {
             cancelled = true;
+            window.clearTimeout(timer);
         };
-    }, [files, targetFormat, quality]);
+    }, [files, targetFormat, quality, c.errorNotice, c.partialErrorNotice]);
 
     function addFiles(picked: FileList | null) {
         if (!picked) return;
         const valid = Array.from(picked).filter((f) => f.type.startsWith("image/"));
         if (valid.length === 0) return;
+        setErrorMsg(null);
         setFiles(valid);
         setSelectedIndex(0);
     }
@@ -73,6 +107,8 @@ export function ImageConverterTool() {
         setFiles([]);
         setResults([]);
         setSelectedIndex(0);
+        setErrorMsg(null);
+        setIsProcessing(false);
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
@@ -84,7 +120,7 @@ export function ImageConverterTool() {
         a.href = url;
         a.download = item.outputName;
         a.click();
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function downloadAll() {
@@ -98,6 +134,16 @@ export function ImageConverterTool() {
 
     const activeItem = results[selectedIndex] ?? null;
 
+    const previewUrl = useMemo(
+        () => (activeItem ? URL.createObjectURL(activeItem.blob) : null),
+        [activeItem]
+    );
+
+    useEffect(() => {
+        if (!previewUrl) return;
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [previewUrl]);
+
     const diffPercent =
         activeItem && activeItem.originalSize > 0
             ? Math.round(
@@ -110,7 +156,7 @@ export function ImageConverterTool() {
     const formatLabel = targetFormat === "jpeg" ? "JPG" : targetFormat.toUpperCase();
 
     return (
-        <div className="rp-main">
+        <div>
             <div className="rp-eyebrow">{c.eyebrow}</div>
             <h1 className="rp-display">{c.title}</h1>
             <p className="rp-lead">{c.lead}</p>
@@ -224,6 +270,24 @@ export function ImageConverterTool() {
                         </div>
                     )}
 
+                    {isProcessing && (
+                        <p
+                            style={{ color: "var(--color-pewter)" }}
+                            className="text-xs font-medium"
+                        >
+                            {c.processingNotice}
+                        </p>
+                    )}
+
+                    {errorMsg && (
+                        <p
+                            style={{ color: "var(--color-burnt-rust)" }}
+                            className="text-xs font-medium"
+                        >
+                            {errorMsg}
+                        </p>
+                    )}
+
                     {results.length > 1 && (
                         <div>
                             <span className="rp-label">
@@ -305,14 +369,14 @@ export function ImageConverterTool() {
                     </div>
 
                     <div className="rp-preview-frame">
-                        {activeItem ? (
-                            <img src={activeItem.dataUrl} alt={activeItem.outputName} />
+                        {activeItem && previewUrl ? (
+                            <img src={previewUrl} alt={activeItem.outputName} />
                         ) : (
                             <span
                                 style={{ color: "var(--color-warm-gray)" }}
                                 className="text-xs"
                             >
-                                {c.emptyPreview}
+                                {isProcessing ? c.processingNotice : c.emptyPreview}
                             </span>
                         )}
                     </div>
@@ -322,7 +386,7 @@ export function ImageConverterTool() {
                             <button
                                 type="button"
                                 onClick={() => activeItem && downloadItem(activeItem)}
-                                disabled={!activeItem}
+                                disabled={!activeItem || isProcessing}
                                 className="rp-btn-outline"
                             >
                                 {c.downloadCurrent}
@@ -330,6 +394,7 @@ export function ImageConverterTool() {
                             <button
                                 type="button"
                                 onClick={downloadAll}
+                                disabled={isProcessing}
                                 className="rp-btn-primary"
                             >
                                 {c.downloadAll.replace("{count}", String(results.length))}
@@ -339,7 +404,7 @@ export function ImageConverterTool() {
                         <button
                             type="button"
                             onClick={() => activeItem && downloadItem(activeItem)}
-                            disabled={!activeItem}
+                            disabled={!activeItem || isProcessing}
                             className="rp-btn-primary w-full"
                         >
                             {activeItem

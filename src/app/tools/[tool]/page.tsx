@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { useParams } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import { ToolSidebar } from "@/components/layout/ToolSidebar";
 import { QrTool } from "@/tools/qr/QrTool";
 import { ImageConverterTool } from "@/tools/image-converter/ImageConverterTool";
@@ -11,11 +11,16 @@ import { JsonTool } from "@/tools/json/JsonTool";
 import { Base64Tool } from "@/tools/base64/Base64Tool";
 import { TextTool } from "@/tools/text/TextTool";
 import { PasswordTool } from "@/tools/password/PasswordTool";
-import type { ToolId } from "@/tools/registry";
+import { TOOLS, type ToolId } from "@/tools/registry";
 
 function ToolWorkspaceContent() {
     const params = useParams<{ tool?: string }>();
     const toolParam = params?.tool as ToolId | undefined;
+    const isValidTool = TOOLS.some((item) => item.id === toolParam);
+
+    if (!isValidTool) {
+        notFound();
+    }
 
     function renderTool() {
         switch (toolParam) {
@@ -35,8 +40,6 @@ function ToolWorkspaceContent() {
                 return <TextTool />;
             case "password":
                 return <PasswordTool />;
-            default:
-                return <QrTool />;
         }
     }
 

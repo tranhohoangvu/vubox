@@ -115,7 +115,7 @@ export function QrTool() {
     }
 
     return (
-        <div className="rp-main">
+        <div>
             <div className="rp-eyebrow">{q.eyebrow}</div>
             <h1 className="rp-display">{q.title}</h1>
             <p className="rp-lead">{q.lead}</p>

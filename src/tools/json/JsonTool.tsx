@@ -1,14 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-
-const SAMPLE_JSON = `{
-  "app": "VuBox",
-  "clientSide": true,
-  "tools": ["qr", "image-converter", "image-resizer", "pdf-tools", "json", "base64", "text", "password"]
-}`;
+import { useApp } from "@/context/AppProviders";
+import { formatJson, minifyJson, SAMPLE_JSON, validateJson } from "./json-engine";
 
 export function JsonTool() {
+    const { t } = useApp();
+    const j = t.jsonWorkspace;
+
     const [rawInput, setRawInput] = useState("");
     const [indent, setIndent] = useState<2 | 4>(2);
     const [output, setOutput] = useState("");
@@ -16,21 +15,7 @@ export function JsonTool() {
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
 
-    const validation = useMemo(() => {
-        const trimmed = rawInput.trim();
-        if (!trimmed) {
-            return { status: "empty" as const, message: "" };
-        }
-        try {
-            JSON.parse(trimmed);
-            return { status: "valid" as const, message: "JSON hợp lệ" };
-        } catch (err) {
-            return {
-                status: "invalid" as const,
-                message: err instanceof Error ? err.message : "JSON không hợp lệ",
-            };
-        }
-    }, [rawInput]);
+    const validation = useMemo(() => validateJson(rawInput), [rawInput]);
 
     function flashNotice(msg: string) {
         setNotice(msg);
@@ -38,43 +23,29 @@ export function JsonTool() {
     }
 
     function handleFormat() {
-        const trimmed = rawInput.trim();
-        if (!trimmed) {
+        const res = formatJson(rawInput, indent);
+        if (!res.ok) {
             setOutput("");
             setModeLabel(null);
-            setErrorMsg("Vui lòng nhập hoặc dán nội dung JSON trước.");
+            setErrorMsg(res.error || j.emptyError);
             return;
         }
-        try {
-            const parsed = JSON.parse(trimmed);
-            setOutput(JSON.stringify(parsed, null, indent));
-            setModeLabel("formatted");
-            setErrorMsg(null);
-        } catch (err) {
-            setOutput("");
-            setModeLabel(null);
-            setErrorMsg(err instanceof Error ? err.message : "JSON không hợp lệ");
-        }
+        setOutput(res.value);
+        setModeLabel("formatted");
+        setErrorMsg(null);
     }
 
     function handleMinify() {
-        const trimmed = rawInput.trim();
-        if (!trimmed) {
+        const res = minifyJson(rawInput);
+        if (!res.ok) {
             setOutput("");
             setModeLabel(null);
-            setErrorMsg("Vui lòng nhập hoặc dán nội dung JSON trước.");
+            setErrorMsg(res.error || j.emptyError);
             return;
         }
-        try {
-            const parsed = JSON.parse(trimmed);
-            setOutput(JSON.stringify(parsed));
-            setModeLabel("minified");
-            setErrorMsg(null);
-        } catch (err) {
-            setOutput("");
-            setModeLabel(null);
-            setErrorMsg(err instanceof Error ? err.message : "JSON không hợp lệ");
-        }
+        setOutput(res.value);
+        setModeLabel("minified");
+        setErrorMsg(null);
     }
 
     function handleClear() {
@@ -86,18 +57,21 @@ export function JsonTool() {
 
     function handleLoadSample() {
         setRawInput(SAMPLE_JSON);
-        setOutput(JSON.stringify(JSON.parse(SAMPLE_JSON), null, indent));
-        setModeLabel("formatted");
-        setErrorMsg(null);
+        const res = formatJson(SAMPLE_JSON, indent);
+        if (res.ok) {
+            setOutput(res.value);
+            setModeLabel("formatted");
+            setErrorMsg(null);
+        }
     }
 
     async function handleCopy() {
         if (!output) return;
         try {
             await navigator.clipboard.writeText(output);
-            flashNotice("Đã sao chép JSON.");
+            flashNotice(j.copiedNotice);
         } catch {
-            flashNotice("Không thể sao chép tự động trên trình duyệt này.");
+            flashNotice(j.copyUnsupportedNotice);
         }
     }
 
@@ -110,23 +84,21 @@ export function JsonTool() {
         a.download = modeLabel === "minified" ? "vubox-minified.json" : "vubox-formatted.json";
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        flashNotice("Đã tải tệp JSON.");
+        flashNotice(j.downloadedNotice);
     }
 
     return (
         <div>
-            <div className="rp-eyebrow">JSON · Format · Validate · Minify</div>
-            <h1 className="rp-display">JSON Formatter & Validator.</h1>
-            <p className="rp-lead">
-                Định dạng, thu gọn và kiểm tra cú pháp JSON trực tiếp trên trình duyệt mà không gửi dữ liệu ra ngoài.
-            </p>
+            <div className="rp-eyebrow">{j.eyebrow}</div>
+            <h1 className="rp-display">{j.title}</h1>
+            <p className="rp-lead">{j.lead}</p>
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                             <label htmlFor="json-raw-input" className="rp-label !mb-0">
-                                JSON đầu vào
+                                {j.inputLabel}
                             </label>
                             <div className="flex items-center gap-3">
                                 <button
@@ -135,7 +107,7 @@ export function JsonTool() {
                                     style={{ color: "var(--color-pewter)" }}
                                     className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
                                 >
-                                    Dùng mẫu
+                                    {j.loadSampleBtn}
                                 </button>
                                 {rawInput && (
                                     <button
@@ -144,7 +116,7 @@ export function JsonTool() {
                                         style={{ color: "var(--color-warm-gray)" }}
                                         className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
                                     >
-                                        Xóa
+                                        {j.clearBtn}
                                     </button>
                                 )}
                             </div>
@@ -155,7 +127,7 @@ export function JsonTool() {
                             rows={11}
                             value={rawInput}
                             onChange={(e) => setRawInput(e.target.value)}
-                            placeholder='{"key": "value"}'
+                            placeholder={j.placeholder}
                             className="rp-input font-mono text-xs leading-relaxed resize-y"
                         />
 
@@ -164,7 +136,7 @@ export function JsonTool() {
                                 style={{ color: "var(--color-burnt-rust)" }}
                                 className="mt-2 text-xs font-medium"
                             >
-                                ✓ {validation.message}
+                                ✓ {j.validMsg}
                             </p>
                         )}
                         {validation.status === "invalid" && (
@@ -172,13 +144,13 @@ export function JsonTool() {
                                 style={{ color: "var(--color-burnt-rust)" }}
                                 className="mt-2 text-xs font-medium"
                             >
-                                Lỗi cú pháp: {validation.message}
+                                {j.invalidPrefix} {validation.error}
                             </p>
                         )}
                     </div>
 
                     <div>
-                        <span className="rp-label">Khoảng cách thụt lề</span>
+                        <span className="rp-label">{j.indentLabel}</span>
                         <div className="rp-chips">
                             {([2, 4] as const).map((spaces) => (
                                 <button
@@ -187,7 +159,7 @@ export function JsonTool() {
                                     onClick={() => setIndent(spaces)}
                                     className={`rp-chip ${indent === spaces ? "is-active" : ""}`}
                                 >
-                                    {spaces} spaces
+                                    {spaces} {j.spacesUnit}
                                 </button>
                             ))}
                         </div>
@@ -208,31 +180,30 @@ export function JsonTool() {
                             onClick={handleFormat}
                             className="rp-btn-primary"
                         >
-                            Định dạng JSON
+                            {j.formatBtn}
                         </button>
                         <button
                             type="button"
                             onClick={handleMinify}
                             className="rp-btn-outline"
                         >
-                            Thu gọn (Minify)
+                            {j.minifyBtn}
                         </button>
                     </div>
                 </div>
 
                 <div className="flex flex-col gap-4 min-w-0">
-                    <aside className="rp-note-card !mt-0 !p-5" aria-label="Lưu ý JSON">
-                        <h2 className="rp-note-title !mb-2">Lưu ý khi xử lý JSON</h2>
+                    <aside className="rp-note-card !mt-0 !p-5" aria-label={j.noteAriaLabel}>
+                        <h2 className="rp-note-title !mb-2">{j.noteTitle}</h2>
                         <ul className="rp-note-list !gap-1.5 !text-xs">
                             <li>
-                                <strong>Cú pháp chuẩn:</strong> Key và chuỗi phải dùng dấu nháy kép{" "}
-                                <code>"</code>, không có dấu phẩy thừa ở cuối mảng/đối tượng.
+                                <strong>{j.note1Lead}</strong> {j.note1Body}
                             </li>
                             <li>
-                                <strong>Format & Minify:</strong> Chọn 2 hoặc 4 spaces để dễ đọc, hoặc thu gọn thành 1 dòng.
+                                <strong>{j.note2Lead}</strong> {j.note2Body}
                             </li>
                             <li>
-                                <strong>100% Client-side:</strong> Dữ liệu được xử lý trực tiếp trên trình duyệt.
+                                <strong>{j.note3Lead}</strong> {j.note3Body}
                             </li>
                         </ul>
                     </aside>
@@ -240,14 +211,14 @@ export function JsonTool() {
                     <div className="rp-card-coral">
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                Kết quả
+                                {j.resultTitle}
                             </span>
                             <span className="text-xs font-medium opacity-80">
                                 {modeLabel === "formatted"
-                                    ? `Formatted (${indent} spaces)`
+                                    ? j.statusFormatted.replace("{indent}", String(indent))
                                     : modeLabel === "minified"
-                                        ? "Minified"
-                                        : "Chờ xử lý"}
+                                        ? j.statusMinified
+                                        : j.statusWaiting}
                             </span>
                         </div>
 
@@ -265,7 +236,7 @@ export function JsonTool() {
                                         style={{ color: "var(--color-warm-gray)" }}
                                         className="text-xs text-center"
                                     >
-                                        Bấm Định dạng JSON hoặc Thu gọn để xem kết quả.
+                                        {j.emptyOutput}
                                     </span>
                                 </div>
                             )}
@@ -278,7 +249,7 @@ export function JsonTool() {
                                 onClick={handleCopy}
                                 className="rp-btn-primary"
                             >
-                                Sao chép
+                                {j.copyBtn}
                             </button>
                             <button
                                 type="button"
@@ -286,7 +257,7 @@ export function JsonTool() {
                                 onClick={handleDownload}
                                 className="rp-btn-outline"
                             >
-                                Tải .json
+                                {j.downloadBtn}
                             </button>
                         </div>
 

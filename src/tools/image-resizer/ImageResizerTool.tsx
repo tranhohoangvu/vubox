@@ -1,12 +1,14 @@
 "use client";
 
-import { ChangeEvent, DragEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppProviders";
-import { DICTIONARIES, type Dictionary } from "@/i18n/dictionaries";
-import { detectInputFormat, formatBytes } from "../image-converter/image-engine";
 import {
+    BatchFitMode,
     calcHeightFromWidth,
     calcWidthFromHeight,
+    detectInputFormat,
+    formatBytes,
+    RATIO_PRESETS,
     readImageDimensions,
     ResizeImageResult,
     ResizeOutputFormat,
@@ -21,7 +23,7 @@ const OUTPUT_FORMATS: { id: ResizeOutputFormat; label: string }[] = [
 
 export function ImageResizerTool() {
     const { t } = useApp();
-    const r = (t as Partial<Dictionary>).resizerWorkspace ?? DICTIONARIES.vi.resizerWorkspace;
+    const r = t.resizerWorkspace;
 
     const [files, setFiles] = useState<File[]>([]);
     const [selectedIndex, setSelectedIndex] = useState<number>(0);
@@ -29,6 +31,7 @@ export function ImageResizerTool() {
     const [originalDims, setOriginalDims] = useState<{ width: number; height: number } | null>(null);
     const [baseRatio, setBaseRatio] = useState<number>(1);
     const [lockRatio, setLockRatio] = useState<boolean>(true);
+    const [batchFitMode, setBatchFitMode] = useState<BatchFitMode>("keep-own");
     const [targetWidth, setTargetWidth] = useState<number>(1200);
     const [targetHeight, setTargetHeight] = useState<number>(800);
 
@@ -37,18 +40,24 @@ export function ImageResizerTool() {
 
     const [results, setResults] = useState<ResizeImageResult[]>([]);
     const [isDragging, setIsDragging] = useState(false);
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     async function applyFileDimensions(file: File, keepCurrentLock = true) {
-        const dims = await readImageDimensions(file);
-        const ratio = dims.width && dims.height ? dims.width / dims.height : 1;
-        setOriginalDims(dims);
-        setBaseRatio(ratio);
-        setTargetWidth(dims.width);
-        setTargetHeight(dims.height);
-        if (!keepCurrentLock) {
-            setLockRatio(true);
+        try {
+            const dims = await readImageDimensions(file);
+            const ratio = dims.width && dims.height ? dims.width / dims.height : 1;
+            setOriginalDims(dims);
+            setBaseRatio(ratio);
+            setTargetWidth(dims.width);
+            setTargetHeight(dims.height);
+            if (!keepCurrentLock) {
+                setLockRatio(true);
+            }
+        } catch {
+            setErrorMsg(r.errorNotice);
         }
     }
 
@@ -57,6 +66,7 @@ export function ImageResizerTool() {
         const valid = Array.from(picked).filter((f) => f.type.startsWith("image/"));
         if (valid.length === 0) return;
 
+        setErrorMsg(null);
         setFiles(valid);
         setSelectedIndex(0);
         void applyFileDimensions(valid[0], true);
@@ -77,6 +87,8 @@ export function ImageResizerTool() {
         setResults([]);
         setSelectedIndex(0);
         setOriginalDims(null);
+        setErrorMsg(null);
+        setIsProcessing(false);
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
@@ -106,6 +118,12 @@ export function ImageResizerTool() {
         }
     }
 
+    function applyRatioPreset(ratio: number) {
+        setBaseRatio(ratio);
+        setLockRatio(true);
+        setTargetHeight(calcHeightFromWidth(targetWidth, ratio));
+    }
+
     async function resetToOriginalSize() {
         if (files.length === 0) return;
         const targetFile = files[selectedIndex] ?? files[0];
@@ -114,26 +132,75 @@ export function ImageResizerTool() {
 
     useEffect(() => {
         if (files.length === 0) {
-            setResults([]);
             return;
         }
 
+        const preserveOwnRatio = files.length > 1 && batchFitMode === "keep-own";
         let cancelled = false;
-        Promise.all(
-            files.map((f) =>
-                resizeSingleImage(f, targetWidth, targetHeight, outputFormat, quality)
+        const timer = window.setTimeout(() => {
+            setIsProcessing(true);
+            setErrorMsg(null);
+
+            Promise.allSettled(
+                files.map((f) =>
+                    resizeSingleImage(
+                        f,
+                        targetWidth,
+                        targetHeight,
+                        outputFormat,
+                        quality,
+                        preserveOwnRatio
+                    )
+                )
             )
-        ).then((items) => {
-            if (!cancelled) {
-                setResults(items);
-                setSelectedIndex((prev) => (prev < items.length ? prev : 0));
-            }
-        });
+                .then((settled) => {
+                    if (cancelled) return;
+                    const okItems = settled
+                        .filter(
+                            (res): res is PromiseFulfilledResult<ResizeImageResult> =>
+                                res.status === "fulfilled"
+                        )
+                        .map((res) => res.value);
+                    const failedCount = settled.length - okItems.length;
+
+                    setResults(okItems);
+                    setSelectedIndex((prev) => (prev < okItems.length ? prev : 0));
+
+                    if (okItems.length === 0) {
+                        setErrorMsg(r.errorNotice);
+                    } else if (failedCount > 0) {
+                        setErrorMsg(
+                            r.partialErrorNotice.replace("{count}", String(failedCount))
+                        );
+                    }
+                })
+                .catch(() => {
+                    if (!cancelled) {
+                        setResults([]);
+                        setErrorMsg(r.errorNotice);
+                    }
+                })
+                .finally(() => {
+                    if (!cancelled) {
+                        setIsProcessing(false);
+                    }
+                });
+        }, 120);
 
         return () => {
             cancelled = true;
+            window.clearTimeout(timer);
         };
-    }, [files, targetWidth, targetHeight, outputFormat, quality]);
+    }, [
+        files,
+        targetWidth,
+        targetHeight,
+        outputFormat,
+        quality,
+        batchFitMode,
+        r.errorNotice,
+        r.partialErrorNotice,
+    ]);
 
     function downloadItem(item: ResizeImageResult) {
         const url = URL.createObjectURL(item.blob);
@@ -141,7 +208,7 @@ export function ImageResizerTool() {
         a.href = url;
         a.download = item.outputName;
         a.click();
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function downloadAll() {
@@ -154,10 +221,21 @@ export function ImageResizerTool() {
     }
 
     const activeItem = results[selectedIndex] ?? null;
+
+    const previewUrl = useMemo(
+        () => (activeItem ? URL.createObjectURL(activeItem.blob) : null),
+        [activeItem]
+    );
+
+    useEffect(() => {
+        if (!previewUrl) return;
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [previewUrl]);
+
     const formatLabel = outputFormat === "jpeg" ? "JPG" : outputFormat.toUpperCase();
 
     return (
-        <div className="rp-main">
+        <div>
             <div className="rp-eyebrow">{r.eyebrow}</div>
             <h1 className="rp-display">{r.title}</h1>
             <p className="rp-lead">{r.lead}</p>
@@ -165,7 +243,19 @@ export function ImageResizerTool() {
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
-                        <span className="rp-label">{r.inputLabel}</span>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="rp-label !mb-0">{r.inputLabel}</span>
+                            {files.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={clearFiles}
+                                    style={{ color: "var(--color-warm-gray)" }}
+                                    className="text-xs font-medium underline cursor-pointer bg-transparent border-0 whitespace-nowrap shrink-0"
+                                >
+                                    {r.clearBtn}
+                                </button>
+                            )}
+                        </div>
 
                         <label
                             onDragOver={(e) => {
@@ -250,12 +340,14 @@ export function ImageResizerTool() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
                             <div className="min-w-0">
                                 <label
+                                    htmlFor="resizer-width"
                                     style={{ color: "var(--color-pewter)" }}
                                     className="rp-label text-xs"
                                 >
                                     {r.widthLabel}
                                 </label>
                                 <input
+                                    id="resizer-width"
                                     type="number"
                                     min={1}
                                     value={targetWidth}
@@ -265,12 +357,14 @@ export function ImageResizerTool() {
                             </div>
                             <div className="min-w-0">
                                 <label
+                                    htmlFor="resizer-height"
                                     style={{ color: "var(--color-pewter)" }}
                                     className="rp-label text-xs"
                                 >
                                     {r.heightLabel}
                                 </label>
                                 <input
+                                    id="resizer-height"
                                     type="number"
                                     min={1}
                                     value={targetHeight}
@@ -278,6 +372,28 @@ export function ImageResizerTool() {
                                     className="rp-input"
                                 />
                             </div>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <span
+                                style={{ color: "var(--color-pewter)" }}
+                                className="text-xs font-medium mr-1"
+                            >
+                                {r.ratioPresetsLabel}:
+                            </span>
+                            {RATIO_PRESETS.map((preset) => (
+                                <button
+                                    key={preset.label}
+                                    type="button"
+                                    onClick={() => applyRatioPreset(preset.ratio)}
+                                    className={`rp-chip !py-1 !px-2.5 !text-xs ${Math.abs(baseRatio - preset.ratio) < 0.01 && lockRatio
+                                            ? "is-active"
+                                            : ""
+                                        }`}
+                                >
+                                    {preset.label}
+                                </button>
+                            ))}
                         </div>
 
                         <label
@@ -294,6 +410,28 @@ export function ImageResizerTool() {
                             <span>{r.lockRatioLabel}</span>
                         </label>
                     </div>
+
+                    {files.length > 1 && (
+                        <div>
+                            <span className="rp-label">{r.batchFitModeLabel}</span>
+                            <div className="rp-seg">
+                                <button
+                                    type="button"
+                                    onClick={() => setBatchFitMode("keep-own")}
+                                    className={`rp-seg-btn ${batchFitMode === "keep-own" ? "is-active" : ""}`}
+                                >
+                                    {r.batchFitKeepOwn}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setBatchFitMode("exact")}
+                                    className={`rp-seg-btn ${batchFitMode === "exact" ? "is-active" : ""}`}
+                                >
+                                    {r.batchFitExact}
+                                </button>
+                            </div>
+                        </div>
+                    )}
 
                     <div>
                         <span className="rp-label">{r.outputFormatLabel}</span>
@@ -333,6 +471,24 @@ export function ImageResizerTool() {
                                 style={{ accentColor: "var(--color-ember-orange)" }}
                             />
                         </div>
+                    )}
+
+                    {isProcessing && (
+                        <p
+                            style={{ color: "var(--color-pewter)" }}
+                            className="text-xs font-medium"
+                        >
+                            {r.processingNotice}
+                        </p>
+                    )}
+
+                    {errorMsg && (
+                        <p
+                            style={{ color: "var(--color-burnt-rust)" }}
+                            className="text-xs font-medium"
+                        >
+                            {errorMsg}
+                        </p>
                     )}
 
                     {results.length > 1 && (
@@ -411,14 +567,14 @@ export function ImageResizerTool() {
                     </div>
 
                     <div className="rp-preview-frame">
-                        {activeItem ? (
-                            <img src={activeItem.dataUrl} alt={activeItem.outputName} />
+                        {activeItem && previewUrl ? (
+                            <img src={previewUrl} alt={activeItem.outputName} />
                         ) : (
                             <span
                                 style={{ color: "var(--color-warm-gray)" }}
                                 className="text-xs"
                             >
-                                {r.emptyPreview}
+                                {isProcessing ? r.processingNotice : r.emptyPreview}
                             </span>
                         )}
                     </div>
@@ -428,7 +584,7 @@ export function ImageResizerTool() {
                             <button
                                 type="button"
                                 onClick={() => activeItem && downloadItem(activeItem)}
-                                disabled={!activeItem}
+                                disabled={!activeItem || isProcessing}
                                 className="rp-btn-outline"
                             >
                                 {r.downloadCurrent}
@@ -436,6 +592,7 @@ export function ImageResizerTool() {
                             <button
                                 type="button"
                                 onClick={downloadAll}
+                                disabled={isProcessing}
                                 className="rp-btn-primary"
                             >
                                 {r.downloadAll.replace("{count}", String(results.length))}
@@ -445,7 +602,7 @@ export function ImageResizerTool() {
                         <button
                             type="button"
                             onClick={() => activeItem && downloadItem(activeItem)}
-                            disabled={!activeItem}
+                            disabled={!activeItem || isProcessing}
                             className="rp-btn-primary w-full"
                         >
                             {activeItem

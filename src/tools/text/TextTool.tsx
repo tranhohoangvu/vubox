@@ -1,73 +1,31 @@
 "use client";
 
 import { useMemo, useState } from "react";
-
-type TextTransformAction =
-    | "upper"
-    | "lower"
-    | "capitalize"
-    | "slug"
-    | "clean-spaces";
-
-function toVietnameseSlug(input: string): string {
-    return input
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/Đ/g, "d")
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, " ")
-        .trim()
-        .replace(/\s+/g, "-")
-        .replace(/-+/g, "-");
-}
-
-function toTitleWords(input: string): string {
-    return input.replace(/\S+/g, (word) => {
-        const first = word.charAt(0).toLocaleUpperCase("vi-VN");
-        const rest = word.slice(1).toLocaleLowerCase("vi-VN");
-        return `${first}${rest}`;
-    });
-}
-
-function cleanExtraSpaces(input: string): string {
-    return input
-        .split("\n")
-        .map((line) => line.replace(/[ \t]+/g, " ").trim())
-        .join("\n")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
-}
-
-function applyTransform(text: string, action: TextTransformAction): string {
-    switch (action) {
-        case "upper":
-            return text.toLocaleUpperCase("vi-VN");
-        case "lower":
-            return text.toLocaleLowerCase("vi-VN");
-        case "capitalize":
-            return toTitleWords(text);
-        case "slug":
-            return toVietnameseSlug(text);
-        case "clean-spaces":
-            return cleanExtraSpaces(text);
-    }
-}
+import { useApp } from "@/context/AppProviders";
+import {
+    applyTransform,
+    computeTextStats,
+    type TextTransformAction,
+} from "./text-engine";
 
 export function TextTool() {
+    const { t } = useApp();
+    const tx = t.textWorkspace;
+
     const [sourceText, setSourceText] = useState("");
     const [transformedText, setTransformedText] = useState("");
     const [activeAction, setActiveAction] = useState<TextTransformAction | null>(null);
     const [notice, setNotice] = useState("");
 
-    const stats = useMemo(() => {
-        const charsWithSpaces = sourceText.length;
-        const charsNoSpaces = sourceText.replace(/\s/g, "").length;
-        const trimmed = sourceText.trim();
-        const words = trimmed ? trimmed.split(/\s+/).length : 0;
-        const lines = sourceText ? sourceText.split("\n").length : 0;
-        return { charsWithSpaces, charsNoSpaces, words, lines };
-    }, [sourceText]);
+    const stats = useMemo(() => computeTextStats(sourceText), [sourceText]);
+
+    const actionLabels: Record<TextTransformAction, string> = {
+        upper: tx.actionUpper,
+        lower: tx.actionLower,
+        capitalize: tx.actionCapitalize,
+        slug: tx.actionSlug,
+        "clean-spaces": tx.actionCleanSpaces,
+    };
 
     function flashNotice(msg: string) {
         setNotice(msg);
@@ -91,9 +49,9 @@ export function TextTool() {
         if (!target) return;
         try {
             await navigator.clipboard.writeText(target);
-            flashNotice("Đã sao chép văn bản.");
+            flashNotice(tx.copiedNotice);
         } catch {
-            flashNotice("Không thể sao chép tự động trên trình duyệt này.");
+            flashNotice(tx.copyUnsupportedNotice);
         }
     }
 
@@ -101,18 +59,16 @@ export function TextTool() {
 
     return (
         <div>
-            <div className="rp-eyebrow">Text · Word Counter · Case · Slug</div>
-            <h1 className="rp-display">Đếm chữ & Xử lý văn bản.</h1>
-            <p className="rp-lead">
-                Đếm số từ, ký tự, số dòng và chuyển đổi chữ hoa/thường, tạo slug tiếng Việt hoặc dọn khoảng trắng.
-            </p>
+            <div className="rp-eyebrow">{tx.eyebrow}</div>
+            <h1 className="rp-display">{tx.title}</h1>
+            <p className="rp-lead">{tx.lead}</p>
 
             <div className="rp-grid">
                 <div className="rp-card rp-stack">
                     <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                             <label htmlFor="text-tool-input" className="rp-label !mb-0">
-                                Văn bản đầu vào
+                                {tx.inputLabel}
                             </label>
                             {sourceText && (
                                 <button
@@ -121,7 +77,7 @@ export function TextTool() {
                                     style={{ color: "var(--color-warm-gray)" }}
                                     className="text-xs font-medium underline cursor-pointer bg-transparent border-0"
                                 >
-                                    Xóa
+                                    {tx.clearBtn}
                                 </button>
                             )}
                         </div>
@@ -136,17 +92,17 @@ export function TextTool() {
                                     setTransformedText(applyTransform(e.target.value, activeAction));
                                 }
                             }}
-                            placeholder="Nhập hoặc dán đoạn văn bản vào đây..."
+                            placeholder={tx.placeholder}
                             className="rp-input text-sm leading-relaxed resize-y"
                         />
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         {[
-                            { label: "Từ", value: stats.words },
-                            { label: "Ký tự", value: stats.charsWithSpaces },
-                            { label: "Không dấu cách", value: stats.charsNoSpaces },
-                            { label: "Số dòng", value: stats.lines },
+                            { label: tx.statWords, value: stats.words },
+                            { label: tx.statChars, value: stats.charsWithSpaces },
+                            { label: tx.statNoSpaces, value: stats.charsNoSpaces },
+                            { label: tx.statLines, value: stats.lines },
                         ].map((item) => (
                             <div
                                 key={item.label}
@@ -173,22 +129,16 @@ export function TextTool() {
                     </div>
 
                     <div>
-                        <span className="rp-label">Biến đổi nhanh</span>
+                        <span className="rp-label">{tx.transformLabel}</span>
                         <div className="rp-chips">
-                            {[
-                                { id: "upper" as const, label: "VIẾT HOA" },
-                                { id: "lower" as const, label: "viết thường" },
-                                { id: "capitalize" as const, label: "Viết Hoa Chữ Đầu" },
-                                { id: "slug" as const, label: "Tạo slug" },
-                                { id: "clean-spaces" as const, label: "Dọn khoảng trắng" },
-                            ].map((btn) => (
+                            {(Object.keys(actionLabels) as TextTransformAction[]).map((id) => (
                                 <button
-                                    key={btn.id}
+                                    key={id}
                                     type="button"
-                                    onClick={() => handleTransform(btn.id)}
-                                    className={`rp-chip ${activeAction === btn.id ? "is-active" : ""}`}
+                                    onClick={() => handleTransform(id)}
+                                    className={`rp-chip ${activeAction === id ? "is-active" : ""}`}
                                 >
-                                    {btn.label}
+                                    {actionLabels[id]}
                                 </button>
                             ))}
                         </div>
@@ -196,17 +146,17 @@ export function TextTool() {
                 </div>
 
                 <div className="flex flex-col gap-4 min-w-0">
-                    <aside className="rp-note-card !mt-0 !p-5" aria-label="Lưu ý xử lý văn bản">
-                        <h2 className="rp-note-title !mb-2">Lưu ý đếm & xử lý văn bản</h2>
+                    <aside className="rp-note-card !mt-0 !p-5" aria-label={tx.noteAriaLabel}>
+                        <h2 className="rp-note-title !mb-2">{tx.noteTitle}</h2>
                         <ul className="rp-note-list !gap-1.5 !text-xs">
                             <li>
-                                <strong>Cách đếm từ:</strong> Tách theo khoảng trắng/xuống dòng sau khi loại bỏ khoảng trắng đầu/cuối.
+                                <strong>{tx.note1Lead}</strong> {tx.note1Body}
                             </li>
                             <li>
-                                <strong>Tạo slug:</strong> Tự bỏ dấu tiếng Việt, chuyển <code>đ/Đ</code> thành <code>d</code> và nối bằng dấu gạch ngang.
+                                <strong>{tx.note2Lead}</strong> {tx.note2Body}
                             </li>
                             <li>
-                                <strong>Cập nhật trực tiếp:</strong> Khi đã chọn một kiểu biến đổi, sửa văn bản bên trái sẽ tự cập nhật kết quả.
+                                <strong>{tx.note3Lead}</strong> {tx.note3Body}
                             </li>
                         </ul>
                     </aside>
@@ -214,10 +164,12 @@ export function TextTool() {
                     <div className="rp-card-coral">
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                Kết quả
+                                {tx.resultTitle}
                             </span>
                             <span className="text-xs font-medium opacity-80">
-                                {activeAction ? `Đã áp dụng: ${activeAction}` : "Văn bản hiện tại"}
+                                {activeAction
+                                    ? tx.appliedPrefix.replace("{action}", actionLabels[activeAction])
+                                    : tx.currentTextLabel}
                             </span>
                         </div>
 
@@ -235,7 +187,7 @@ export function TextTool() {
                                         style={{ color: "var(--color-warm-gray)" }}
                                         className="text-xs text-center"
                                     >
-                                        Nhập văn bản hoặc chọn kiểu biến đổi để xem kết quả.
+                                        {tx.emptyOutput}
                                     </span>
                                 </div>
                             )}
@@ -247,7 +199,7 @@ export function TextTool() {
                             onClick={handleCopyResult}
                             className="rp-btn-primary w-full"
                         >
-                            Sao chép kết quả
+                            {tx.copyBtn}
                         </button>
 
                         {notice && (

@@ -1,13 +1,21 @@
-import { detectInputFormat, formatBytes, ImageFormat } from "../image-converter/image-engine";
+import {
+    detectInputFormat,
+    exportCanvasToBlob,
+    EXT_MAP,
+    formatBytes,
+    getBaseName,
+    withLoadedImage,
+    type ImageFormat,
+} from "../image-shared/image-utils";
 
 export type ResizeOutputFormat = ImageFormat;
+export type BatchFitMode = "keep-own" | "exact";
 
 export interface ResizeImageResult {
     id: string;
     originalName: string;
     inputFormat: string;
     outputName: string;
-    dataUrl: string;
     blob: Blob;
     originalSize: number;
     resizedSize: number;
@@ -23,48 +31,16 @@ export interface AspectRatioPreset {
 }
 
 export const RATIO_PRESETS: AspectRatioPreset[] = [
-    { label: "1:1 (Vuông)", ratio: 1 },
+    { label: "1:1", ratio: 1 },
     { label: "4:3", ratio: 4 / 3 },
     { label: "16:9", ratio: 16 / 9 },
-    { label: "3:4 (Dọc)", ratio: 3 / 4 },
+    { label: "3:4", ratio: 3 / 4 },
 ];
-
-const MIME_MAP: Record<ResizeOutputFormat, string> = {
-    png: "image/png",
-    jpeg: "image/jpeg",
-    webp: "image/webp",
-};
-
-const EXT_MAP: Record<ResizeOutputFormat, string> = {
-    png: "png",
-    jpeg: "jpg",
-    webp: "webp",
-};
-
-function getBaseName(fileName: string): string {
-    const idx = fileName.lastIndexOf(".");
-    return idx > 0 ? fileName.slice(0, idx) : fileName || "vubox-resized";
-}
 
 export async function readImageDimensions(
     file: File
 ): Promise<{ width: number; height: number }> {
-    const objectUrl = URL.createObjectURL(file);
-    try {
-        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = () => reject(new Error(`Không đọc được ảnh ${file.name}`));
-            el.src = objectUrl;
-        });
-
-        return {
-            width: img.naturalWidth || img.width,
-            height: img.naturalHeight || img.height,
-        };
-    } finally {
-        URL.revokeObjectURL(objectUrl);
-    }
+    return withLoadedImage(file, (_img, width, height) => ({ width, height }));
 }
 
 export function calcHeightFromWidth(width: number, ratio: number): number {
@@ -82,63 +58,23 @@ export async function resizeSingleImage(
     targetWidth: number,
     targetHeight: number,
     outputFormat: ResizeOutputFormat = "webp",
-    quality: number = 0.9
+    quality: number = 0.9,
+    preserveOwnRatio = false
 ): Promise<ResizeImageResult> {
-    const objectUrl = URL.createObjectURL(file);
-    try {
-        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = () => reject(new Error(`Không đọc được ảnh ${file.name}`));
-            el.src = objectUrl;
-        });
-
-        const originalWidth = img.naturalWidth || img.width;
-        const originalHeight = img.naturalHeight || img.height;
-
+    return withLoadedImage(file, async (img, originalWidth, originalHeight) => {
         const width = Math.max(1, Math.round(targetWidth || originalWidth));
-        const height = Math.max(1, Math.round(targetHeight || originalHeight));
+        const height = preserveOwnRatio && originalWidth > 0 && originalHeight > 0
+            ? calcHeightFromWidth(width, originalWidth / originalHeight)
+            : Math.max(1, Math.round(targetHeight || originalHeight));
 
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Trình duyệt không hỗ trợ Canvas.");
-
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-
-        if (outputFormat === "jpeg") {
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, width, height);
-        }
-
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const mimeType = MIME_MAP[outputFormat];
-        const qualityArg = outputFormat === "png" ? undefined : quality;
-
-        const blob = await new Promise<Blob>((resolve, reject) => {
-            canvas.toBlob(
-                (b) => {
-                    if (b) resolve(b);
-                    else reject(new Error("Không xuất được ảnh sau khi resize."));
-                },
-                mimeType,
-                qualityArg
-            );
-        });
-
-        const dataUrl = canvas.toDataURL(mimeType, qualityArg);
-        const outputName = `${getBaseName(file.name)}-${width}x${height}.${EXT_MAP[outputFormat]}`;
+        const blob = await exportCanvasToBlob(img, width, height, outputFormat, quality);
+        const outputName = `${getBaseName(file.name, "vubox-resized")}-${width}x${height}.${EXT_MAP[outputFormat]}`;
 
         return {
             id: `${file.name}-${file.size}-${file.lastModified}-${width}x${height}-${outputFormat}`,
             originalName: file.name,
             inputFormat: detectInputFormat(file),
             outputName,
-            dataUrl,
             blob,
             originalSize: file.size,
             resizedSize: blob.size,
@@ -147,9 +83,7 @@ export async function resizeSingleImage(
             width,
             height,
         };
-    } finally {
-        URL.revokeObjectURL(objectUrl);
-    }
+    });
 }
 
-export { formatBytes };
+export { detectInputFormat, formatBytes };

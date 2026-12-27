@@ -191,25 +191,22 @@ function RightActions({
 function TopNavInner() {
     const pathname = usePathname();
     const { items, isDashboard } = useNavItems();
-    const [mobileOpen, setMobileOpen] = useState(false);
+    const [openPath, setOpenPath] = useState<string | null>(null);
+    const mobileOpen = openPath === pathname;
     const headerWrapRef = useRef<HTMLDivElement | null>(null);
-
-    useEffect(() => {
-        setMobileOpen(false);
-    }, [pathname]);
 
     useEffect(() => {
         if (!mobileOpen) return;
 
         const handleOutside = (e: MouseEvent) => {
             if (headerWrapRef.current && !headerWrapRef.current.contains(e.target as Node)) {
-                setMobileOpen(false);
+                setOpenPath(null);
             }
         };
 
         const handleKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
-                setMobileOpen(false);
+                setOpenPath(null);
             }
         };
 
@@ -240,7 +237,9 @@ function TopNavInner() {
                 <div className="flex justify-end shrink-0">
                     <RightActions
                         mobileOpen={mobileOpen}
-                        onToggleMobile={() => setMobileOpen((prev) => !prev)}
+                        onToggleMobile={() =>
+                            setOpenPath((prev) => (prev === pathname ? null : pathname))
+                        }
                     />
                 </div>
             </div>
@@ -258,7 +257,7 @@ function TopNavInner() {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                onClick={() => setMobileOpen(false)}
+                                onClick={() => setOpenPath(null)}
                                 style={{
                                     backgroundColor: item.active
                                         ? "var(--color-ember-orange)"

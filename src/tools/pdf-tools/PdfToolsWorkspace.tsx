@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppProviders";
 import {
     cutPdfPages,
@@ -15,6 +15,10 @@ import {
     type PdfOutputItem,
     type PdfPageThumbnail,
 } from "./engine";
+import { PdfMergeList, type MergeFileEntry } from "./PdfMergeList";
+import { PdfPageGrid } from "./PdfPageGrid";
+import { PdfResultPanel } from "./PdfResultPanel";
+import { PdfZoomModal } from "./PdfZoomModal";
 
 function formatFileSize(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`;
@@ -28,12 +32,12 @@ function triggerBlobDownload(blob: Blob, fileName: string) {
     a.href = url;
     a.download = fileName;
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function PdfToolsWorkspace() {
     const { t } = useApp();
-    const w = t.pdfWorkspace as Record<string, string>;
+    const w = t.pdfWorkspace;
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const renderRunIdRef = useRef(0);
@@ -46,34 +50,19 @@ export function PdfToolsWorkspace() {
     const [thumbnails, setThumbnails] = useState<PdfPageThumbnail[]>([]);
     const [isRenderingThumbs, setIsRenderingThumbs] = useState(false);
 
-    // Thứ tự hiển thị / xuất hiện tại của các trang (mỗi phần tử là pageIndex 0-based gốc)
     const [pageOrder, setPageOrder] = useState<number[]>([]);
-
-    // Trang được chọn (0-based gốc) cho chế độ Cắt / Tách
     const [selectedPages, setSelectedPages] = useState<number[]>([]);
     const [rangeInput, setRangeInput] = useState("1");
-
-    // Điểm ngắt sau vị trí hiển thị idx (0-based trên pageOrder) cho chế độ Tách
     const [breakAfterPositions, setBreakAfterPositions] = useState<number[]>([]);
-    const [splitStrategy, setSplitStrategy] = useState<"breaks" | "range">("breaks");
 
-    // Modal xem phóng to trang (lưu vị trí hiện tại trong pageOrder)
     const [zoomPosition, setZoomPosition] = useState<number | null>(null);
-    // Tỷ lệ phóng to trong modal: 1 = vừa khung cao, 1.5 = phóng 150%, 2 = phóng 200%
     const [zoomScale, setZoomScale] = useState<number>(1);
 
-    // Danh sách file cho chế độ Gộp
-    interface MergeFileEntry {
-        file: File;
-        pageCount: number;
-    }
     const [mergeItems, setMergeItems] = useState<MergeFileEntry[]>([]);
     const [mergedFileName, setMergedFileName] = useState("merged.pdf");
 
-    // Kết quả xuất
     const [results, setResults] = useState<PdfOutputItem[]>([]);
     const [selectedResultId, setSelectedResultId] = useState<string | null>(null);
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
     const [isProcessing, setIsProcessing] = useState(false);
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -81,48 +70,35 @@ export function PdfToolsWorkspace() {
 
     const activeResult = results.find((r) => r.id === selectedResultId) ?? results[0] ?? null;
 
+    const previewUrl = useMemo(
+        () => (activeResult ? URL.createObjectURL(activeResult.blob) : null),
+        [activeResult]
+    );
+
     useEffect(() => {
-        if (!activeResult) {
-            setPreviewUrl(null);
-            return;
-        }
-        const url = URL.createObjectURL(activeResult.blob);
-        setPreviewUrl(url);
-        return () => URL.revokeObjectURL(url);
-    }, [activeResult]);
+        if (!previewUrl) return;
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [previewUrl]);
 
     const openZoomAt = (posIdx: number) => {
         setZoomScale(1);
         setZoomPosition(posIdx);
     };
 
-    const stepZoomPosition = (delta: -1 | 1) => {
-        setZoomScale(1);
-        setZoomPosition((prev) => {
-            if (prev === null || pageOrder.length === 0) return null;
-            return (prev + delta + pageOrder.length) % pageOrder.length;
-        });
-    };
+    const closeZoom = useCallback(() => {
+        setZoomPosition(null);
+    }, []);
 
-    // Phím mũi tên / Esc khi đang mở modal phóng to trang
-    useEffect(() => {
-        if (zoomPosition === null || pageOrder.length === 0) return;
-
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                setZoomPosition(null);
-            } else if (e.key === "ArrowLeft") {
-                e.preventDefault();
-                stepZoomPosition(-1);
-            } else if (e.key === "ArrowRight") {
-                e.preventDefault();
-                stepZoomPosition(1);
-            }
-        };
-
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    });
+    const stepZoomPosition = useCallback(
+        (delta: -1 | 1) => {
+            setZoomScale(1);
+            setZoomPosition((prev) => {
+                if (prev === null || pageOrder.length === 0) return null;
+                return (prev + delta + pageOrder.length) % pageOrder.length;
+            });
+        },
+        [pageOrder.length]
+    );
 
     const handleModeChange = (nextMode: PdfMode) => {
         setMode(nextMode);
@@ -302,6 +278,7 @@ export function PdfToolsWorkspace() {
         setThumbnails([]);
         setIsRenderingThumbs(false);
         setSelectedPages([]);
+        setRangeInput("");
         setBreakAfterPositions([]);
         setZoomPosition(null);
         setMergeItems([]);
@@ -382,7 +359,7 @@ export function PdfToolsWorkspace() {
 
     const handleDownloadAll = () => {
         results.forEach((item, idx) => {
-            setTimeout(() => {
+            window.setTimeout(() => {
                 triggerBlobDownload(item.blob, item.fileName);
             }, idx * 120);
         });
@@ -406,7 +383,7 @@ export function PdfToolsWorkspace() {
     const isZoomedChecked = zoomedThumb ? selectedPages.includes(zoomedThumb.pageIndex) : false;
 
     return (
-        <div className="rp-main">
+        <div>
             <div className="rp-eyebrow">{w.eyebrow}</div>
             <h1 className="rp-display">{w.title}</h1>
             <p className="rp-lead">{w.lead}</p>
@@ -534,14 +511,14 @@ export function PdfToolsWorkspace() {
                                             onClick={handleSelectAllPages}
                                             className="rp-chip !py-1.5 !px-3 !text-xs"
                                         >
-                                            {w.selectAllBtn ?? "Chọn tất cả"}
+                                            {w.selectAllBtn}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={handleClearSelectedPages}
                                             className="rp-chip !py-1.5 !px-3 !text-xs"
                                         >
-                                            {w.deselectAllBtn ?? "Bỏ chọn"}
+                                            {w.deselectAllBtn}
                                         </button>
                                     </div>
                                 )}
@@ -574,14 +551,14 @@ export function PdfToolsWorkspace() {
                                             onClick={handleSplitAllBreaks}
                                             className="rp-chip !py-1.5 !px-3 !text-xs"
                                         >
-                                            {w.splitEveryPageBtn ?? "Ngắt mọi trang"}
+                                            {w.splitEveryPageBtn}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={handleClearBreaks}
                                             className="rp-chip !py-1.5 !px-3 !text-xs"
                                         >
-                                            {w.clearBreaksBtn ?? "Xóa điểm cắt"}
+                                            {w.clearBreaksBtn}
                                         </button>
                                     </div>
                                 )}
@@ -596,84 +573,24 @@ export function PdfToolsWorkspace() {
                                 />
                                 <p className="rp-dropzone-hint !text-left mt-1.5 break-words">
                                     {breakAfterPositions.length > 0
-                                        ? (w.activeBreaksHint ?? "Đang tách theo {count} điểm cắt đã chọn giữa các trang.").replace(
-                                            "{count}",
-                                            String(breakAfterPositions.length)
-                                        )
+                                        ? w.activeBreaksHint.replace(
+                                              "{count}",
+                                              String(breakAfterPositions.length)
+                                          )
                                         : w.splitRangeHint}
                                 </p>
                             </div>
                         )}
 
                         {mode === "merge" && (
-                            <div className="rp-stack !gap-3">
-                                {mergeItems.length > 0 && (
-                                    <div>
-                                        <label className="rp-label">
-                                            {w.mergeOrderLabel.replace("{count}", String(mergeItems.length))}
-                                        </label>
-                                        <div className="flex flex-col gap-2">
-                                            {mergeItems.map((entry, idx) => (
-                                                <div
-                                                    key={`${entry.file.name}-${idx}`}
-                                                    style={{
-                                                        backgroundColor: "var(--color-warm-canvas)",
-                                                        borderColor: "var(--color-sand)",
-                                                    }}
-                                                    className="flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-xs"
-                                                >
-                                                    <span className="truncate font-medium">
-                                                        {idx + 1}. {entry.file.name} · {entry.pageCount}{" "}
-                                                        {w.pagesUnit ?? "trang"}
-                                                    </span>
-                                                    <div className="flex items-center gap-1 shrink-0">
-                                                        <button
-                                                            type="button"
-                                                            disabled={idx === 0}
-                                                            onClick={() => moveMergeItem(idx, -1)}
-                                                            className="rp-chip !py-1 !px-2 disabled:opacity-35"
-                                                            aria-label="Move up"
-                                                        >
-                                                            ↑
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            disabled={idx === mergeItems.length - 1}
-                                                            onClick={() => moveMergeItem(idx, 1)}
-                                                            className="rp-chip !py-1 !px-2 disabled:opacity-35"
-                                                            aria-label="Move down"
-                                                        >
-                                                            ↓
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => removeMergeItem(idx)}
-                                                            className="rp-chip !py-1 !px-2"
-                                                            aria-label="Remove"
-                                                        >
-                                                            ×
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div>
-                                    <label htmlFor="pdf-merge-name" className="rp-label">
-                                        {w.mergeOutputNameLabel}
-                                    </label>
-                                    <input
-                                        id="pdf-merge-name"
-                                        type="text"
-                                        value={mergedFileName}
-                                        onChange={(e) => setMergedFileName(e.target.value)}
-                                        placeholder="merged.pdf"
-                                        className="rp-input"
-                                    />
-                                </div>
-                            </div>
+                            <PdfMergeList
+                                items={mergeItems}
+                                mergedFileName={mergedFileName}
+                                copy={w}
+                                onMove={moveMergeItem}
+                                onRemove={removeMergeItem}
+                                onChangeOutputName={setMergedFileName}
+                            />
                         )}
 
                         {errorMessage && (
@@ -721,395 +638,50 @@ export function PdfToolsWorkspace() {
                         </ul>
                     </aside>
 
-                    <div className="rp-card-coral">
-                        <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold uppercase tracking-wider opacity-75">
-                                {w.resultTitle}
-                            </span>
-                            {results.length > 0 && (
-                                <span className="text-xs font-medium opacity-80">
-                                    {w.resultCount.replace("{count}", String(results.length))}
-                                </span>
-                            )}
-                        </div>
-
-                        {results.length > 1 && (
-                            <div className="mt-3 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-                                {results.map((item) => {
-                                    const isSel = activeResult?.id === item.id;
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() => setSelectedResultId(item.id)}
-                                            className={`rp-chip !py-1 !px-2.5 !text-xs ${isSel ? "is-active" : ""}`}
-                                        >
-                                            {item.fileName}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        )}
-
-                        <div className="rp-preview-frame !h-60">
-                            {previewUrl && activeResult ? (
-                                <iframe
-                                    src={previewUrl}
-                                    title={activeResult.fileName}
-                                    className="w-full h-full rounded-2xl border-0 bg-white"
-                                />
-                            ) : (
-                                <span className="text-xs text-center opacity-70 px-4">
-                                    {w.emptyResult}
-                                </span>
-                            )}
-                        </div>
-
-                        {activeResult && (
-                            <div className="text-xs font-medium mb-3 opacity-85">
-                                {activeResult.fileName} · {formatFileSize(activeResult.sizeBytes)}
-                            </div>
-                        )}
-
-                        <div className="rp-btn-row">
-                            <button
-                                type="button"
-                                disabled={!activeResult}
-                                onClick={() =>
-                                    activeResult && triggerBlobDownload(activeResult.blob, activeResult.fileName)
-                                }
-                                className="rp-btn-primary"
-                            >
-                                {w.downloadCurrent}
-                            </button>
-
-                            <button
-                                type="button"
-                                disabled={results.length === 0}
-                                onClick={handleDownloadAll}
-                                className="rp-btn-outline"
-                            >
-                                {w.downloadAll.replace("{count}", String(results.length))}
-                            </button>
-                        </div>
-
-                        {statusMessage && (
-                            <p className="mt-3 text-xs font-semibold text-center">{statusMessage}</p>
-                        )}
-                    </div>
+                    <PdfResultPanel
+                        results={results}
+                        activeResult={activeResult}
+                        previewUrl={previewUrl}
+                        statusMessage={statusMessage}
+                        copy={w}
+                        onSelectResult={setSelectedResultId}
+                        onDownloadOne={(item) => triggerBlobDownload(item.blob, item.fileName)}
+                        onDownloadAll={handleDownloadAll}
+                    />
                 </div>
             </div>
 
             {mode !== "merge" && singleFile && (
-                <section
-                    style={{
-                        backgroundColor: "var(--color-pure-white)",
-                        borderColor: "var(--color-sand)",
-                    }}
-                    className="mt-6 rounded-3xl border p-4 sm:p-5 overflow-x-clip max-w-full"
-                >
-                    <div className="space-y-1.5 mb-4">
-                        <h2 className="text-sm font-semibold">
-                            {w.pagesGridTitle ?? "Lưới trang PDF"}{" "}
-                            <span style={{ color: "var(--color-warm-gray)" }} className="font-normal">
-                                ({orderedThumbs.length}/{singlePageCount} {w.pagesUnit ?? "trang"})
-                            </span>
-                        </h2>
-                        <p style={{ color: "var(--color-pewter)" }} className="text-xs">
-                            {mode === "split"
-                                ? (w.splitGridHint ??
-                                    "Bấm nút ✂ ở khe giữa 2 trang để bật/tắt điểm cắt tách đoạn.")
-                                : (w.cutGridHint ??
-                                    "Bấm vào từng trang để chọn hoặc bỏ chọn trang giữ lại.")}
-                        </p>
-                        <p style={{ color: "var(--color-pewter)" }} className="text-xs">
-                            {w.zoomAndReorderHint ??
-                                "Bấm 🔍 để xem lớn và lướt qua lại giữa các trang; bấm ← / → trên từng trang để đảo vị trí."}
-                        </p>
-
-                        {hasCustomOrder && (
-                            <div className="pt-1">
-                                <button
-                                    type="button"
-                                    onClick={handleResetPageOrder}
-                                    className="rp-chip !py-1 !px-2.5 !text-xs"
-                                >
-                                    {w.resetOrderBtn ?? "Khôi phục thứ tự gốc"}
-                                </button>
-                            </div>
-                        )}
-
-                        {isRenderingThumbs && (
-                            <p style={{ color: "var(--color-warm-gray)" }} className="text-xs">
-                                {w.renderingThumbs ?? "Đang tạo ảnh xem trước trang..."}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-5 items-center">
-                        {orderedThumbs.map((thumb, posIdx) => {
-                            const isChecked = selectedPages.includes(thumb.pageIndex);
-                            const hasBreakAfter = breakAfterPositions.includes(posIdx);
-                            const showBreakHandle =
-                                mode === "split" && posIdx < orderedThumbs.length - 1;
-
-                            return (
-                                <div key={thumb.pageIndex} className="relative flex items-center">
-                                    <div
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() => togglePageSelection(thumb.pageIndex)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === "Enter" || e.key === " ") {
-                                                e.preventDefault();
-                                                togglePageSelection(thumb.pageIndex);
-                                            }
-                                        }}
-                                        style={{
-                                            backgroundColor: isChecked
-                                                ? "var(--color-coral-start)"
-                                                : "var(--color-warm-canvas)",
-                                            borderColor: isChecked
-                                                ? "var(--color-ember-orange)"
-                                                : "var(--color-sand)",
-                                        }}
-                                        className="w-full rounded-2xl border p-2.5 transition cursor-pointer select-none"
-                                    >
-                                        <div className="flex items-center justify-between gap-1 mb-2">
-                                            <span
-                                                style={{ color: "var(--color-warm-gray)" }}
-                                                className="text-[11px] font-semibold"
-                                            >
-                                                #{thumb.pageNumber}
-                                            </span>
-
-                                            <div className="flex items-center gap-1">
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        openZoomAt(posIdx);
-                                                    }}
-                                                    title={w.zoomPageBtn ?? "Phóng to xem trang"}
-                                                    style={{
-                                                        backgroundColor: "var(--color-pure-white)",
-                                                        borderColor: "var(--color-sand)",
-                                                        color: "var(--color-charcoal)",
-                                                    }}
-                                                    className="flex h-5 w-5 items-center justify-center rounded-md border text-[10px] cursor-pointer"
-                                                >
-                                                    🔍
-                                                </button>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={isChecked}
-                                                    onChange={() => { }}
-                                                    aria-label={`Page ${thumb.pageNumber}`}
-                                                    className="h-3.5 w-3.5 accent-[#ff764c] pointer-events-none"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div
-                                            style={{ borderColor: "var(--color-sand)" }}
-                                            className="aspect-[3/4] w-full overflow-hidden rounded-xl border bg-white flex items-center justify-center"
-                                        >
-                                            <img
-                                                src={thumb.dataUrl}
-                                                alt={`Page ${thumb.pageNumber}`}
-                                                className="h-full w-full object-contain"
-                                                loading="lazy"
-                                            />
-                                        </div>
-
-                                        <div className="mt-2 flex items-center justify-between gap-1">
-                                            <button
-                                                type="button"
-                                                disabled={posIdx === 0}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    movePageInOrder(posIdx, -1);
-                                                }}
-                                                title={w.moveLeftTitle ?? "Đưa lên trước"}
-                                                style={{
-                                                    backgroundColor: "var(--color-pure-white)",
-                                                    borderColor: "var(--color-sand)",
-                                                    color: "var(--color-charcoal)",
-                                                }}
-                                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-[11px] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                                            >
-                                                ←
-                                            </button>
-
-                                            <span
-                                                style={{ color: "var(--color-pewter)" }}
-                                                className="truncate text-[11px] text-center flex-1"
-                                            >
-                                                TT {posIdx + 1}/{orderedThumbs.length}
-                                            </span>
-
-                                            <button
-                                                type="button"
-                                                disabled={posIdx === orderedThumbs.length - 1}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    movePageInOrder(posIdx, 1);
-                                                }}
-                                                title={w.moveRightTitle ?? "Đưa xuống sau"}
-                                                style={{
-                                                    backgroundColor: "var(--color-pure-white)",
-                                                    borderColor: "var(--color-sand)",
-                                                    color: "var(--color-charcoal)",
-                                                }}
-                                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-[11px] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                                            >
-                                                →
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {showBreakHandle && (
-                                        <button
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                toggleBreakAfterPosition(posIdx);
-                                            }}
-                                            title={
-                                                hasBreakAfter
-                                                    ? (w.removeBreakTitle ?? "Bỏ điểm cắt sau trang này")
-                                                    : (w.addBreakTitle ?? "Cắt tách sau trang này")
-                                            }
-                                            style={{
-                                                backgroundColor: hasBreakAfter
-                                                    ? "var(--color-ember-orange)"
-                                                    : "var(--color-pure-white)",
-                                                borderColor: hasBreakAfter
-                                                    ? "var(--color-ember-orange)"
-                                                    : "var(--color-sand)",
-                                                color: hasBreakAfter
-                                                    ? "#ffffff"
-                                                    : "var(--color-pewter)",
-                                            }}
-                                            className="z-10 -mr-5 ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs shadow-sm transition cursor-pointer"
-                                        >
-                                            ✂
-                                        </button>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </section>
+                <PdfPageGrid
+                    mode={mode}
+                    orderedThumbs={orderedThumbs}
+                    singlePageCount={singlePageCount}
+                    selectedPages={selectedPages}
+                    breakAfterPositions={breakAfterPositions}
+                    hasCustomOrder={hasCustomOrder}
+                    isRenderingThumbs={isRenderingThumbs}
+                    copy={w}
+                    onToggleSelect={togglePageSelection}
+                    onOpenZoom={openZoomAt}
+                    onMovePage={movePageInOrder}
+                    onResetOrder={handleResetPageOrder}
+                    onToggleBreak={toggleBreakAfterPosition}
+                />
             )}
 
             {zoomPosition !== null && zoomedThumb && (
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    onClick={() => setZoomPosition(null)}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4"
-                >
-                    <div
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                            backgroundColor: "var(--color-pure-white)",
-                            borderColor: "var(--color-sand)",
-                        }}
-                        className="w-full max-w-5xl max-h-[95vh] rounded-3xl border p-4 sm:p-5 shadow-xl flex flex-col gap-3"
-                    >
-                        <div
-                            style={{ borderColor: "var(--color-sand)" }}
-                            className="flex items-center justify-between gap-3 pb-2.5 border-b"
-                        >
-                            <div className="text-sm font-semibold">
-                                {w.pageLabelPrefix ?? "Trang"} #{zoomedThumb.pageNumber}{" "}
-                                <span style={{ color: "var(--color-warm-gray)" }} className="font-normal text-xs">
-                                    · TT {zoomPosition + 1}/{pageOrder.length}
-                                </span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setZoomPosition(null)}
-                                className="rp-chip !py-1.5 !px-3.5 !text-xs"
-                            >
-                                {w.closeModalBtn ?? "Đóng"}
-                            </button>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span style={{ color: "var(--color-pewter)" }} className="text-xs font-medium">
-                                Mức xem: {Math.round(zoomScale * 100)}%
-                            </span>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {[
-                                    { label: "Vừa khung", scale: 1 },
-                                    { label: "150%", scale: 1.5 },
-                                    { label: "200%", scale: 2 },
-                                ].map((preset) => (
-                                    <button
-                                        key={preset.label}
-                                        type="button"
-                                        onClick={() => setZoomScale(preset.scale)}
-                                        className={`rp-chip !py-1 !px-2.5 !text-xs ${zoomScale === preset.scale ? "is-active" : ""}`}
-                                    >
-                                        {preset.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div
-                            style={{ borderColor: "var(--color-sand)" }}
-                            className="h-[64vh] w-full overflow-auto rounded-2xl border bg-white p-2 flex items-center justify-center"
-                        >
-                            <img
-                                src={zoomedThumb.dataUrl}
-                                alt={`Page ${zoomedThumb.pageNumber}`}
-                                style={
-                                    zoomScale === 1
-                                        ? { height: "100%", width: "auto", maxWidth: "100%" }
-                                        : { height: `${Math.round(zoomScale * 62)}vh`, width: "auto", maxWidth: "none" }
-                                }
-                                className="object-contain select-none transition-[height] duration-150"
-                            />
-                        </div>
-
-                        <div className="flex items-center justify-between gap-3 pt-1">
-                            <button
-                                type="button"
-                                onClick={() => stepZoomPosition(-1)}
-                                className="rp-chip !py-2 !px-4 !text-xs"
-                            >
-                                ← {w.prevPageBtn ?? "Trang trước"}
-                            </button>
-
-                            <span style={{ color: "var(--color-pewter)" }} className="text-xs">
-                                {w.modalShortcutHint ?? "Phím ← / → để chuyển trang · Esc để đóng"}
-                            </span>
-
-                            <button
-                                type="button"
-                                onClick={() => stepZoomPosition(1)}
-                                className="rp-chip !py-2 !px-4 !text-xs"
-                            >
-                                {w.nextPageBtn ?? "Trang sau"} →
-                            </button>
-                        </div>
-
-                        <div className="pt-1">
-                            <button
-                                type="button"
-                                onClick={() => togglePageSelection(zoomedThumb.pageIndex)}
-                                className={`rp-btn-primary w-full sm:w-auto !py-2.5 !px-5 !text-xs ${isZoomedChecked ? "" : "!opacity-85"}`}
-                            >
-                                {isZoomedChecked
-                                    ? (w.uncheckInModalBtn ?? "✓ Đã chọn — Bỏ chọn trang này")
-                                    : (w.checkInModalBtn ?? "+ Chọn trang này")}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <PdfZoomModal
+                    thumb={zoomedThumb}
+                    zoomPosition={zoomPosition}
+                    totalPages={pageOrder.length}
+                    zoomScale={zoomScale}
+                    isChecked={isZoomedChecked}
+                    copy={w}
+                    onClose={closeZoom}
+                    onStep={stepZoomPosition}
+                    onChangeScale={setZoomScale}
+                    onToggleSelect={togglePageSelection}
+                />
             )}
         </div>
     );

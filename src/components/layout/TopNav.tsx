@@ -129,7 +129,7 @@ function CenterNavPill() {
                     href={item.href}
                     style={{
                         backgroundColor: item.active ? "var(--color-ember-orange)" : "transparent",
-                        color: item.active ? "#ffffff" : "var(--color-pewter)",
+                        color: item.active ? "var(--color-on-accent)" : "var(--color-pewter)",
                     }}
                     className={`px-3.5 py-1.5 rounded-full text-[13px] whitespace-nowrap shrink-0 transition ${item.active ? "font-semibold" : "font-medium hover:opacity-80"
                         }`}
@@ -262,7 +262,7 @@ function TopNavInner() {
                                     backgroundColor: item.active
                                         ? "var(--color-ember-orange)"
                                         : "transparent",
-                                    color: item.active ? "#ffffff" : "var(--color-ink-black)",
+                                    color: item.active ? "var(--color-on-accent)" : "var(--color-ink-black)",
                                 }}
                                 className={`px-3.5 py-2.5 rounded-2xl text-sm transition ${item.active
                                     ? "font-semibold"

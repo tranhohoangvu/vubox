@@ -200,7 +200,7 @@ export function PdfPageGrid({
                                             ? "var(--color-ember-orange)"
                                             : "var(--color-sand)",
                                         color: hasBreakAfter
-                                            ? "#ffffff"
+                                            ? "var(--color-on-accent)"
                                             : "var(--color-pewter)",
                                     }}
                                     className="z-10 -mr-5 ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs shadow-sm transition cursor-pointer"

@@ -152,8 +152,9 @@ export function QrTool() {
                     {mode === "wifi" ? (
                         <div className="rp-stack">
                             <div>
-                                <label className="rp-label">{q.ssidLabel}</label>
+                                <label htmlFor="qr-wifi-ssid" className="rp-label">{q.ssidLabel}</label>
                                 <input
+                                    id="qr-wifi-ssid"
                                     type="text"
                                     value={ssid}
                                     onChange={(e) => setSsid(e.target.value)}
@@ -164,8 +165,10 @@ export function QrTool() {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div className="min-w-0">
-                                    <label className="rp-label">{q.securityLabel}</label>
+                                    <label htmlFor="qr-wifi-security" className="rp-label">{q.securityLabel}</label>
                                     <AppSelect
+                                        id="qr-wifi-security"
+                                        ariaLabel={q.securityLabel}
                                         value={encryption}
                                         onChange={(val) => setEncryption(val as WifiEncryption)}
                                         options={[
@@ -178,8 +181,9 @@ export function QrTool() {
 
                                 {encryption !== "nopass" && (
                                     <div>
-                                        <label className="rp-label">{q.passwordLabel}</label>
+                                        <label htmlFor="qr-wifi-password" className="rp-label">{q.passwordLabel}</label>
                                         <input
+                                            id="qr-wifi-password"
                                             type="text"
                                             value={wifiPassword}
                                             onChange={(e) => setWifiPassword(e.target.value)}
@@ -193,7 +197,7 @@ export function QrTool() {
                     ) : (
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <label className="rp-label !mb-0">
+                                <label htmlFor="qr-main-input" className="rp-label !mb-0">
                                     {mode === "url" ? q.urlFieldLabel : q.textFieldLabel}
                                 </label>
                                 {input && (
@@ -208,6 +212,7 @@ export function QrTool() {
                                 )}
                             </div>
                             <input
+                                id="qr-main-input"
                                 type="text"
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
@@ -273,13 +278,14 @@ export function QrTool() {
                                         );
                                     })}
 
-                                    <label className="rp-chip cursor-pointer">
+                                    <label htmlFor="qr-fg-color" className="rp-chip cursor-pointer">
                                         <span
                                             className="rp-chip-dot"
                                             style={{ backgroundColor: fgColor }}
                                         />
                                         <span>{q.customColor}</span>
                                         <input
+                                            id="qr-fg-color"
                                             type="color"
                                             value={fgColor}
                                             onChange={(e) => setFgColor(e.target.value)}
@@ -316,13 +322,14 @@ export function QrTool() {
                                         );
                                     })}
 
-                                    <label className="rp-chip cursor-pointer">
+                                    <label htmlFor="qr-bg-color" className="rp-chip cursor-pointer">
                                         <span
                                             className="rp-chip-dot"
                                             style={{ backgroundColor: bgColor }}
                                         />
                                         <span>{q.customColor}</span>
                                         <input
+                                            id="qr-bg-color"
                                             type="color"
                                             value={bgColor}
                                             onChange={(e) => setBgColor(e.target.value)}

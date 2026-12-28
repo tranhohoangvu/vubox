@@ -47,6 +47,7 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
+      data-scroll-behavior="smooth"
       className={`${bricolage.variable} ${beVietnam.variable} ${jetbrains.variable}`}
       suppressHydrationWarning
     >

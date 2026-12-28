@@ -60,10 +60,11 @@ Mọi thao tác xử lý tệp tin đều diễn ra hoàn toàn trong bộ nhớ
 - **100% Client-Side & Riêng tư tuyệt đối:** Tệp tin được xử lý cục bộ ngay trên trình duyệt. Đóng tab là xong, không để lại dấu vết trên server.
 - **Mượt mà với tệp lớn:** PDF nhiều trang chỉ render **thumbnail 320px** trong lưới và chỉ render bản nét **1600px** khi mở modal zoom để giảm RAM trên mobile. Batch ảnh chạy `createImageBitmap` + `OffscreenCanvas` trong **Web Worker**, tự động fallback về canvas trên main thread nếu không hỗ trợ.
 - **Công cụ dùng gần đây:** 5 công cụ mở gần nhất được lưu trong `localStorage` (`vubox-recent-tools`), hiển thị thành chip truy cập nhanh trên trang chủ và dropdown trên header (kể cả trong menu mobile).
-- **Giao diện Sáng ấm & Tối dịu mắt:** Đồng bộ qua hệ thống biến CSS (`--color-*`) và tự động ghi nhớ lựa chọn vào `localStorage` (`vubox-theme`).
-- **Đa ngôn ngữ VI / EN mượt mà:** Chuyển đổi tức thì toàn bộ thanh điều hướng, không gian làm việc và ghi chú hướng dẫn (`vubox-locale`).
+- **Design System kiểu Xưởng Sáng Tạo:** Hai theme giấy ấm (Sáng) và than ấm (Tối) dựng trên biến CSS ngữ nghĩa (`--bg`, `--surface`, `--ink`, `--line`, `--accent`, …) và tự động ghi nhớ lựa chọn vào `localStorage` (`vubox-theme`). Bộ chữ gồm ba font tự host (Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono) có đầy đủ bộ dấu tiếng Việt.
+- **Hero Playground thử ngay:** Khu vực hero dùng chính engine thật của JSON, văn bản, mật khẩu và QR (tải lười) ngay trên trình duyệt, để người dùng thử công cụ trước khi mở workspace.
+- **Đa ngôn ngữ VI / EN mượt mà:** Chuyển đổi tức thì toàn bộ thanh điều hướng, không gian làm việc và ghi chú hướng dẫn (`vubox-locale`), có test đối chiếu key/placeholder giữa hai ngôn ngữ.
 - **Accessibility mặc định:** Focus ring `:focus-visible` toàn cục, skip link, thông báo `role="status"` / `role="alert"`, focus trap trong modal zoom PDF và select tùy chỉnh thao tác tốt bằng bàn phím.
-- **Kiến trúc module & có kiểm thử:** Mỗi công cụ gồm engine xử lý và giao diện tách biệt trong `src/tools/`; 6 engine thuần có bộ test **Vitest** tự động (62 test).
+- **Kiến trúc module & có kiểm thử:** Mỗi công cụ gồm engine xử lý và giao diện tách biệt trong `src/tools/`; 6 engine thuần có bộ test **Vitest** tự động cùng test parity từ điển VI/EN (65 test trên 7 tệp).
 - **Bảo mật mặc định:** `next.config.ts` gắn **Content-Security-Policy** chặt chẽ cùng security headers, tương thích với worker `pdfjs-dist` và preview `blob:`/`data:`.
 
 ---
@@ -83,13 +84,19 @@ vubox/
 │   │   ├── layout.tsx                 # RootLayout bọc AppProviders, TopNav & Footer
 │   │   └── page.tsx                   # Trang chủ (/)
 │   ├── components/
-│   │   ├── landing/LandingView.tsx    # Hero, showcase tabs, Quick Launch, lưới công cụ
+│   │   ├── icons/index.tsx             # Bộ icon SVG inline dùng chung
+│   │   ├── landing/
+│   │   │   ├── LandingView.tsx         # Ghép hero + các section trang chủ
+│   │   │   ├── HeroPlayground.tsx      # Playground thật (JSON/text/mật khẩu/QR lazy)
+│   │   │   └── LandingSections.tsx     # QuickLaunch, ToolIndex, FAQ, Closing CTA…
 │   │   ├── layout/                    # TopNav (menu gần đây), ToolSidebar, Footer, VuBoxMark
 │   │   ├── tools/                     # ToolIcon, ToolWorkspaceClient
 │   │   └── ui/                        # AppSelect, Dropzone, FieldError, ResultPanel
 │   ├── context/AppProviders.tsx       # State theme & ngôn ngữ (useSyncExternalStore)
 │   ├── hooks/useToast.ts              # Hook toast tự ẩn
-│   ├── i18n/dictionaries.ts           # Từ điển song ngữ VI / EN
+│   ├── i18n/
+│   │   ├── dictionaries.ts            # Từ điển song ngữ VI / EN
+│   │   └── __tests__/dictionaries.test.ts  # Test parity key & placeholder VI/EN
 │   ├── lib/
 │   │   ├── client-storage.ts          # Helper sự kiện thay đổi localStorage dùng chung
 │   │   ├── recent-tools.ts            # Lưu & đọc lịch sử công cụ gần đây

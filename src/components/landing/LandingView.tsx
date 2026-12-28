@@ -20,7 +20,7 @@ export function LandingView() {
     const l = t.landing;
 
     return (
-        <div className="lp-wrap">
+        <main className="lp-wrap">
             {/* 1. Hero — the workbench */}
             <section className="lp-hero" aria-labelledby="lp-hero-title">
                 <div className="lp-hero-copy">
@@ -76,6 +76,6 @@ export function LandingView() {
             {/* 8. FAQ + closing CTA */}
             <FaqSection />
             <ClosingCta />
-        </div>
+        </main>
     );
 }

@@ -60,10 +60,11 @@ Every utility runs completely inside your browser's local memory and Canvas/Web 
 - **100% Client-Side & Private:** All processing happens locally in the browser. Close the tab and nothing remains on any server.
 - **Fast with Large Files:** PDF pages use lightweight **320px thumbnails** in the grid and render a sharp **1600px** preview only inside the zoom modal to save mobile RAM. Image batches run `createImageBitmap` + `OffscreenCanvas` in a **Web Worker**, with automatic main-thread fallback.
 - **Recently Used Tools:** The last 5 tools are stored in `localStorage` (`vubox-recent-tools`) and appear as quick-access chips on the landing page plus a dropdown in the header (and inside the mobile menu).
-- **Warm Light & Dark Themes:** Powered by semantic CSS custom properties (`--color-*`) with persistent `localStorage` state (`vubox-theme`).
-- **Seamless Bilingual UI (EN / VI):** Instant dictionary-based switching (`vubox-locale`) across navigation, workspace controls, and helper notes.
+- **Editorial Workshop Design System:** Warm paper-light and charcoal-dark themes built on semantic CSS custom properties (`--bg`, `--surface`, `--ink`, `--line`, `--accent`, …) with persistent `localStorage` state (`vubox-theme`). Typography uses three self-hosted Google Fonts (Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono) with full Vietnamese subsets.
+- **Hands-on Hero Playground:** The landing hero runs the real JSON, text, password, and lazy-loaded QR engines right in the browser, so visitors can try a tool before opening a workspace.
+- **Seamless Bilingual UI (EN / VI):** Instant dictionary-based switching (`vubox-locale`) across navigation, workspace controls, and helper notes, guarded by a key-parity test.
 - **Accessible by Default:** Global `:focus-visible` ring, skip link, `role="status"` / `role="alert"` announcements, focus trap in the PDF zoom modal, and keyboard-friendly custom select.
-- **Modular & Tested:** Each tool lives in its own isolated engine + UI module under `src/tools/`, and 6 pure engines have automated **Vitest** test suites (62 tests).
+- **Modular & Tested:** Each tool lives in its own isolated engine + UI module under `src/tools/`; 6 pure engines have automated **Vitest** test suites plus a VI/EN dictionary parity test (65 tests across 7 files).
 - **Hardened by Default:** `next.config.ts` ships a strict **Content-Security-Policy** and security headers compatible with `pdfjs-dist` workers and `blob:`/`data:` previews.
 
 ---
@@ -83,13 +84,19 @@ vubox/
 │   │   ├── layout.tsx                 # Root layout with AppProviders, TopNav & Footer
 │   │   └── page.tsx                   # Landing page (/)
 │   ├── components/
-│   │   ├── landing/LandingView.tsx    # Hero, showcase tabs, Quick Launch chips, tool grid
+│   │   ├── icons/index.tsx             # Shared inline SVG icon set
+│   │   ├── landing/
+│   │   │   ├── LandingView.tsx         # Landing composition (hero + sections)
+│   │   │   ├── HeroPlayground.tsx      # Live playground using real engines (QR lazy)
+│   │   │   └── LandingSections.tsx     # QuickLaunch, ToolIndex, FAQ, Closing CTA…
 │   │   ├── layout/                    # TopNav (recent tools menu), ToolSidebar, Footer, VuBoxMark
 │   │   ├── tools/                     # ToolIcon, ToolWorkspaceClient
 │   │   └── ui/                        # AppSelect, Dropzone, FieldError, ResultPanel
 │   ├── context/AppProviders.tsx       # Theme & locale state (useSyncExternalStore)
 │   ├── hooks/useToast.ts              # Auto-dismissing toast notice hook
-│   ├── i18n/dictionaries.ts           # Complete VI / EN translations
+│   ├── i18n/
+│   │   ├── dictionaries.ts            # Complete VI / EN translations
+│   │   └── __tests__/dictionaries.test.ts  # VI/EN key & placeholder parity test
 │   ├── lib/
 │   │   ├── client-storage.ts          # Shared localStorage change event helpers
 │   │   ├── recent-tools.ts            # Recently used tools store & hook

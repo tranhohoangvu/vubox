@@ -5,7 +5,6 @@ export const DICTIONARIES = {
         nav: {
             home: "Trang chủ",
             tools: "Công cụ",
-            dashboard: "Dashboard",
             about: "Giới thiệu",
             themeLight: "Sáng",
             themeDark: "Tối",
@@ -699,7 +698,6 @@ export const DICTIONARIES = {
         nav: {
             home: "Home",
             tools: "Tools",
-            dashboard: "Dashboard",
             about: "About",
             themeLight: "Light",
             themeDark: "Dark",

@@ -104,16 +104,15 @@ function useNavItems() {
     const { t } = useApp();
 
     const isToolsHub = pathname === "/tools";
-    const isDashboard = pathname.startsWith("/tools/");
+    const isToolWorkspace = pathname.startsWith("/tools/");
 
     const items = [
         { id: "home", href: "/", label: t.nav.home, active: pathname === "/" },
         { id: "about", href: "/about", label: t.nav.about, active: pathname === "/about" },
         { id: "tools", href: "/tools", label: t.nav.tools, active: isToolsHub },
-        { id: "dashboard", href: "/tools", label: t.nav.dashboard, active: isDashboard },
     ];
 
-    return { items, isDashboard };
+    return { items, isToolWorkspace };
 }
 
 function PrimaryNav() {
@@ -188,7 +187,7 @@ function RightActions({
 function TopNavInner() {
     const pathname = usePathname();
     const { t } = useApp();
-    const { items, isDashboard } = useNavItems();
+    const { items, isToolWorkspace } = useNavItems();
     const recentIds = useRecentTools();
     const recentTools = recentIds
         .map((id) => TOOLS.find((tool) => tool.id === id))
@@ -222,7 +221,7 @@ function TopNavInner() {
 
     return (
         <div ref={headerWrapRef} className="rp-nav-wrap">
-            <div className={`rp-nav-inner${isDashboard ? " is-fluid" : ""}`}>
+            <div className={`rp-nav-inner${isToolWorkspace ? " is-fluid" : ""}`}>
                 <div className="flex items-center min-w-0">
                     <Link href="/" className="rp-brand">
                         <VuBoxMark size={30} />

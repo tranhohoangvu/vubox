@@ -32,11 +32,13 @@
 
 ## ✨ Overview
 
-**VuBox** is a personal browser-native toolbox crafted with a warm, calm Replit-inspired aesthetic (`#faf6f1`) alongside full **Dark Mode** and **Bilingual (EN / VI)** support.
+**VuBox** is a personal browser-native toolbox with a warm **Editorial Workshop** look (paper-light `#f7f2e8` / charcoal-dark `#12100e`, ember accent `#ff6b3d`) plus full **Dark Mode** and **Bilingual (EN / VI)** support.
 
 Every utility runs completely inside your browser's local memory and Canvas/Web APIs—no accounts, no file uploads, and zero bytes sent to any server.
 
 🌐 **Live App:** [https://vubox-tools.vercel.app](https://vubox-tools.vercel.app)
+
+![VuBox homepage — Editorial Workshop landing page with live hero playground](./docs/screenshot-home.png)
 
 ---
 
@@ -88,7 +90,7 @@ vubox/
 │   │   ├── landing/
 │   │   │   ├── LandingView.tsx         # Landing composition (hero + sections)
 │   │   │   ├── HeroPlayground.tsx      # Live playground using real engines (QR lazy)
-│   │   │   └── LandingSections.tsx     # QuickLaunch, ToolIndex, FAQ, Closing CTA…
+│   │   │   └── LandingSections.tsx     # ToolPicker, How it works, Zero statement, Flows, FAQ, Closing CTA.
 │   │   ├── layout/                    # TopNav (recent tools menu), ToolSidebar, Footer, VuBoxMark
 │   │   ├── tools/                     # ToolIcon, ToolWorkspaceClient
 │   │   └── ui/                        # AppSelect, Dropzone, FieldError, ResultPanel
@@ -116,6 +118,7 @@ vubox/
 │   # Each engine folder includes src/tools/<tool>/__tests__/*.test.ts
 ├── next.config.ts                     # Next.js config + CSP/security headers
 ├── vitest.config.mts                  # Vitest config (node env, @ alias)
+├── docs/screenshot-home.png           # Homepage screenshot used in this README
 └── package.json
 ```
 
@@ -163,7 +166,7 @@ npm run build
 npm run start
 ```
 
-> The build fetches the `Inter` font from Google Fonts, so an internet connection is required during `npm run build`.
+> The build fetches the three fonts (`Bricolage Grotesque`, `Be Vietnam Pro`, `JetBrains Mono`) from Google Fonts, so an internet connection is required during `npm run build`.
 
 ---
 

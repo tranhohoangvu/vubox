@@ -32,11 +32,13 @@
 
 ## ✨ Giới thiệu
 
-**VuBox** là tủ đồ nghề tiện ích cá nhân chạy trực tiếp trên trình duyệt, lấy cảm hứng từ phong cách ấm áp, tối giản của Replit (`#faf6f1`), tích hợp sẵn **Dark Mode** và chuyển đổi **Song ngữ (VI / EN)**.
+**VuBox** là tủ đồ nghề tiện ích cá nhân chạy trực tiếp trên trình duyệt với phong cách **Xưởng Sáng Tạo** ấm áp (giấy sáng `#f7f2e8` / than tối `#12100e`, accent ember `#ff6b3d`), tích hợp sẵn **Dark Mode** và chuyển đổi **Song ngữ (VI / EN)**.
 
 Mọi thao tác xử lý tệp tin đều diễn ra hoàn toàn trong bộ nhớ trình duyệt và Canvas/Web APIs ngay trên máy của bạn — không cần đăng nhập, không tải file lên máy chủ và không lưu database.
 
 🌐 **Trải nghiệm trực tiếp:** [https://vubox-tools.vercel.app](https://vubox-tools.vercel.app)
+
+![Trang chủ VuBox — giao diện Xưởng Sáng Tạo với Hero Playground](./docs/screenshot-home.png)
 
 ---
 
@@ -88,7 +90,7 @@ vubox/
 │   │   ├── landing/
 │   │   │   ├── LandingView.tsx         # Ghép hero + các section trang chủ
 │   │   │   ├── HeroPlayground.tsx      # Playground thật (JSON/text/mật khẩu/QR lazy)
-│   │   │   └── LandingSections.tsx     # QuickLaunch, ToolIndex, FAQ, Closing CTA…
+│   │   │   └── LandingSections.tsx     # ToolPicker, How it works, Zero statement, Flows, FAQ, Closing CTA.
 │   │   ├── layout/                    # TopNav (menu gần đây), ToolSidebar, Footer, VuBoxMark
 │   │   ├── tools/                     # ToolIcon, ToolWorkspaceClient
 │   │   └── ui/                        # AppSelect, Dropzone, FieldError, ResultPanel
@@ -116,6 +118,7 @@ vubox/
 │   # Mỗi engine có test riêng tại src/tools/<tool>/__tests__/*.test.ts
 ├── next.config.ts                     # Cấu hình Next.js + CSP/security headers
 ├── vitest.config.mts                  # Cấu hình Vitest (môi trường node, alias @)
+├── docs/screenshot-home.png           # Ảnh chụp trang chủ dùng trong README
 └── package.json
 ```
 
@@ -163,7 +166,7 @@ npm run build
 npm run start
 ```
 
-> Quá trình build tải font `Inter` từ Google Fonts nên cần kết nối mạng khi chạy `npm run build`.
+> Quá trình build tải ba font (`Bricolage Grotesque`, `Be Vietnam Pro`, `JetBrains Mono`) từ Google Fonts nên cần kết nối mạng khi chạy `npm run build`.
 
 ---
 

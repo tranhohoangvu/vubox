@@ -26,6 +26,13 @@ export default function AboutPage() {
         },
     ];
 
+    const specs = [
+        { label: a.spec1Label, title: a.spec1Title, text: a.spec1Text },
+        { label: a.spec2Label, title: a.spec2Title, text: a.spec2Text },
+        { label: a.spec3Label, title: a.spec3Title, text: a.spec3Text },
+        { label: a.spec4Label, title: a.spec4Title, text: a.spec4Text },
+    ];
+
     const colophon = [
         { label: a.colophonFontLabel, value: a.colophonFontValue },
         { label: a.colophonStackLabel, value: a.colophonStackValue },
@@ -142,6 +149,32 @@ export default function AboutPage() {
                         {a.archNoServer}
                     </p>
                 </div>
+            </section>
+
+            <section
+                className="about-section"
+                aria-labelledby="about-hood-title"
+            >
+                <h2 id="about-hood-title" className="about-section-title">
+                    {a.hoodTitle}
+                </h2>
+                <p className="about-arch-lead">{a.hoodLead}</p>
+
+                <dl className="about-specs">
+                    {specs.map((spec) => (
+                        <div key={spec.label} className="about-spec">
+                            <dt className="about-spec-label">{spec.label}</dt>
+                            <dd className="about-spec-body">
+                                <span className="about-spec-title">
+                                    {spec.title}
+                                </span>
+                                <span className="about-spec-text">
+                                    {spec.text}
+                                </span>
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
             </section>
 
             <section

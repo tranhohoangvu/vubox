@@ -16,7 +16,7 @@ export const DICTIONARIES = {
         },
         footer: {
             tagline: "VuBox · Xử lý trực tiếp trên trình duyệt, không lưu database",
-            version: "v0.1.2",
+            version: "v0.1.3",
             copyright: "© 2026 VuBox",
             colTools: "Công cụ",
             colInfo: "Khám phá",
@@ -78,7 +78,6 @@ export const DICTIONARIES = {
                 qrCaption: "Xuất PNG và SVG trong công cụ đầy đủ.",
                 note: "Chạy bằng engine thật, không gửi dữ liệu đi đâu.",
             },
-            quickLaunchTitle: "Truy cập nhanh",
             quickLaunchAll: "Tất cả công cụ",
             quickLaunchRecent: "Vừa dùng gần đây",
             indexTitle: "Tủ đồ nghề",
@@ -106,26 +105,6 @@ export const DICTIONARIES = {
             boundaryEngine: "Engine cục bộ",
             boundaryOutput: "Tệp kết quả",
             boundaryServer: "Không có máy chủ nào ở giữa",
-            hoodTitle: "Dưới nắp ca-pô.",
-            hoodText:
-                "Không có magic backend. Chỉ là các API trình duyệt được ghép đúng chỗ, kèm vài lựa chọn kỹ thuật có chủ đích.",
-            hoodLink: "Đọc cách VuBox hoạt động",
-            spec1Label: "Ảnh",
-            spec1Title: "Web Worker + OffscreenCanvas",
-            spec1Text:
-                "Đổi đuôi và resize ảnh hàng loạt, có fallback chạy trên main thread nếu trình duyệt thiếu worker.",
-            spec2Label: "PDF",
-            spec2Title: "Hai tầng preview 320 / 1600 px",
-            spec2Text:
-                "Lưới trang dùng thumbnail nhẹ 320px; chỉ trang bạn phóng to mới được render ở 1600px.",
-            spec3Label: "Đóng gói",
-            spec3Title: "ZIP thuần client",
-            spec3Text:
-                "Nhiều ảnh hoặc PDF xuất ra được gói thành ZIP bằng code chạy ngay trong trình duyệt.",
-            spec4Label: "Bảo mật",
-            spec4Title: "CSP chặt, không script lạ",
-            spec4Text:
-                "Không analytics, không font hay script từ domain ngoài. Font được self-host cùng origin.",
             zeroQuote: "Tệp của bạn không rời khỏi máy.",
             zeroBody:
                 "VuBox không có backend xử lý tệp. Ảnh, PDF và văn bản được đọc thẳng vào bộ nhớ trình duyệt, xử lý tại chỗ rồi biến mất khi bạn đóng tab.",
@@ -134,26 +113,22 @@ export const DICTIONARIES = {
             zeroLink: "Đọc tuyên ngôn Zero Upload",
             flowsTitle: "Vài quy trình thực tế.",
             flowsLead:
-                "Không phải demo trang trí — đây là những việc người dùng làm với VuBox mỗi ngày.",
+                "Ba việc thường gặp, xử lý trọn vẹn ngay trong trình duyệt.",
             flowPdfLabel: "PDF · Cắt & tách",
             flowPdfTitle: "Tách PDF theo điểm cắt.",
             flowPdfBody:
                 "Xem thumbnail từng trang, xoay hoặc xóa trang không cần, đánh dấu chỗ cắt rồi tải từng phần hoặc cả bộ ZIP.",
             flowPdfLink: "Mở công cụ PDF",
-            flowPdfMockCut: "Điểm cắt",
-            flowPdfMockPages: "3 trang · tách tại điểm cắt",
             flowImageLabel: "Ảnh · Hàng loạt",
             flowImageTitle: "Ảnh hàng loạt → ZIP.",
             flowImageBody:
                 "Đổi đuôi hoặc resize nhiều ảnh cùng lúc, xem dung lượng trước–sau rồi tải tất cả trong một file ZIP.",
             flowImageLink: "Mở công cụ ảnh",
-            flowImageZip: "ban-anh.zip",
             flowDevLabel: "Lập trình · JSON & Base64",
             flowDevTitle: "JSON & Base64 ngay cạnh nhau.",
             flowDevBody:
                 "Định dạng, thu gọn, kiểm lỗi JSON và mã hóa/giải mã Base64 văn bản hoặc tệp nhỏ — tất cả trong trình duyệt.",
             flowDevLink: "Mở công cụ lập trình",
-            flowDevMockChip: "JSON hợp lệ · Base64 sẵn sàng",
             faqTitle: "Câu hỏi thường gặp.",
             faqLead: "Vài điều nên biết trước khi dán tệp vào đây.",
             faqQ1: "Tệp của tôi có bị tải lên máy chủ không?",
@@ -204,6 +179,25 @@ export const DICTIONARIES = {
                 "Xem trước, sao chép hoặc tải về. Ảnh nặng chạy qua Web Worker, PDF qua worker riêng.",
             archNoServer: "Không có API nhận tệp · Không có database lưu nội dung",
             diagramAria: "Sơ đồ luồng dữ liệu trong trình duyệt",
+            hoodTitle: "Dưới nắp ca-pô.",
+            hoodLead:
+                "Không có magic backend. Chỉ là các API trình duyệt được ghép đúng chỗ, kèm vài lựa chọn kỹ thuật có chủ đích.",
+            spec1Label: "Ảnh",
+            spec1Title: "Web Worker + OffscreenCanvas",
+            spec1Text:
+                "Đổi đuôi và resize ảnh hàng loạt, có fallback chạy trên main thread nếu trình duyệt thiếu worker.",
+            spec2Label: "PDF",
+            spec2Title: "Hai tầng preview 320 / 1600 px",
+            spec2Text:
+                "Lưới trang dùng thumbnail nhẹ 320px; chỉ trang bạn phóng to mới được render ở 1600px.",
+            spec3Label: "Đóng gói",
+            spec3Title: "ZIP thuần client",
+            spec3Text:
+                "Nhiều ảnh hoặc PDF xuất ra được gói thành ZIP bằng code chạy ngay trong trình duyệt.",
+            spec4Label: "Bảo mật",
+            spec4Title: "CSP chặt, không script lạ",
+            spec4Text:
+                "Không analytics, không font hay script từ domain ngoài. Font được self-host cùng origin.",
             colophonTitle: "Colophon.",
             colophonFontLabel: "Chữ",
             colophonFontValue:
@@ -218,7 +212,7 @@ export const DICTIONARIES = {
             colophonStorageValue:
                 "Không backend. localStorage chỉ giữ vubox-theme, vubox-locale và vubox-recent-tools.",
             colophonVersionLabel: "Phiên bản",
-            colophonVersionValue: "v0.1.2 · 2026",
+            colophonVersionValue: "v0.1.3 · 2026",
             closeTitle: "Sẵn sàng mở tủ đồ nghề?",
             closeCta: "Xem tất cả công cụ",
         },
@@ -709,7 +703,7 @@ export const DICTIONARIES = {
         },
         footer: {
             tagline: "VuBox · Runs locally in your browser, zero database",
-            version: "v0.1.2",
+            version: "v0.1.3",
             copyright: "© 2026 VuBox",
             colTools: "Tools",
             colInfo: "Explore",
@@ -772,7 +766,6 @@ export const DICTIONARIES = {
                 qrCaption: "Export PNG and SVG in the full tool.",
                 note: "Runs on the real engines; nothing is sent anywhere.",
             },
-            quickLaunchTitle: "Quick launch",
             quickLaunchAll: "All tools",
             quickLaunchRecent: "Recently used",
             indexTitle: "The workbench",
@@ -800,26 +793,6 @@ export const DICTIONARIES = {
             boundaryEngine: "Local engine",
             boundaryOutput: "Output file",
             boundaryServer: "No server in between",
-            hoodTitle: "Under the hood.",
-            hoodText:
-                "No magic backend. Just browser APIs wired together carefully, with a few deliberate engineering choices.",
-            hoodLink: "Read how VuBox works",
-            spec1Label: "Images",
-            spec1Title: "Web Worker + OffscreenCanvas",
-            spec1Text:
-                "Batch convert and resize images, with a main-thread fallback when a browser lacks workers.",
-            spec2Label: "PDF",
-            spec2Title: "Two preview tiers: 320 / 1600 px",
-            spec2Text:
-                "The page grid uses lightweight 320px thumbnails; only pages you zoom render at 1600px.",
-            spec3Label: "Bundling",
-            spec3Title: "Client-side ZIP",
-            spec3Text:
-                "Multiple images or PDFs are bundled into a ZIP by code running in your browser.",
-            spec4Label: "Security",
-            spec4Title: "Strict CSP, no third-party scripts",
-            spec4Text:
-                "No analytics, no fonts or scripts from external domains. Fonts are self-hosted from the same origin.",
             zeroQuote: "Your files never leave your machine.",
             zeroBody:
                 "VuBox has no backend for file processing. Images, PDFs, and text are read into browser memory, processed locally, and gone when you close the tab.",
@@ -828,26 +801,22 @@ export const DICTIONARIES = {
             zeroLink: "Read the Zero Upload manifesto",
             flowsTitle: "A few everyday flows.",
             flowsLead:
-                "Not decorative demos — these are the tasks people bring to VuBox every day.",
+                "Three common tasks, handled end to end in your browser.",
             flowPdfLabel: "PDF · Cut & split",
             flowPdfTitle: "Split a PDF at breakpoints.",
             flowPdfBody:
                 "Inspect page thumbnails, rotate or remove unwanted pages, mark split points, then download individual parts or a full ZIP.",
             flowPdfLink: "Open PDF tools",
-            flowPdfMockCut: "Breakpoint",
-            flowPdfMockPages: "3 pages · split at breakpoints",
             flowImageLabel: "Images · Batch",
             flowImageTitle: "Batch images → ZIP.",
             flowImageBody:
                 "Convert or resize several images at once, check before–after sizes, then download everything in one ZIP file.",
             flowImageLink: "Open image tools",
-            flowImageZip: "photos.zip",
             flowDevLabel: "Developer · JSON & Base64",
             flowDevTitle: "JSON & Base64 side by side.",
             flowDevBody:
                 "Format, minify, and validate JSON, and encode or decode Base64 text or small files — all inside your browser.",
             flowDevLink: "Open developer tools",
-            flowDevMockChip: "Valid JSON · Base64 ready",
             faqTitle: "Frequently asked.",
             faqLead: "A few things worth knowing before you drop a file here.",
             faqQ1: "Are my files uploaded to a server?",
@@ -898,6 +867,25 @@ export const DICTIONARIES = {
                 "Preview, copy, or download. Heavy image work uses a Web Worker; PDFs use their own worker.",
             archNoServer: "No file-receiving API · No content database",
             diagramAria: "Diagram of data flow inside the browser",
+            hoodTitle: "Under the hood.",
+            hoodLead:
+                "No magic backend. Just browser APIs wired together carefully, with a few deliberate engineering choices.",
+            spec1Label: "Images",
+            spec1Title: "Web Worker + OffscreenCanvas",
+            spec1Text:
+                "Batch convert and resize images, with a main-thread fallback when a browser lacks workers.",
+            spec2Label: "PDF",
+            spec2Title: "Two preview tiers: 320 / 1600 px",
+            spec2Text:
+                "The page grid uses lightweight 320px thumbnails; only pages you zoom render at 1600px.",
+            spec3Label: "Bundling",
+            spec3Title: "Client-side ZIP",
+            spec3Text:
+                "Multiple images or PDFs are bundled into a ZIP by code running in your browser.",
+            spec4Label: "Security",
+            spec4Title: "Strict CSP, no third-party scripts",
+            spec4Text:
+                "No analytics, no fonts or scripts from external domains. Fonts are self-hosted from the same origin.",
             colophonTitle: "Colophon.",
             colophonFontLabel: "Type",
             colophonFontValue:
@@ -912,7 +900,7 @@ export const DICTIONARIES = {
             colophonStorageValue:
                 "No backend. localStorage keeps only vubox-theme, vubox-locale, and vubox-recent-tools.",
             colophonVersionLabel: "Version",
-            colophonVersionValue: "v0.1.2 · 2026",
+            colophonVersionValue: "v0.1.3 · 2026",
             closeTitle: "Ready to open the toolbox?",
             closeCta: "Browse all tools",
         },

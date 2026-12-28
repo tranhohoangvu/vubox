@@ -9,9 +9,7 @@ import {
     FaqSection,
     FeaturedFlows,
     HowItWorks,
-    QuickLaunch,
-    ToolIndex,
-    UnderTheHood,
+    ToolPicker,
     ZeroStatement,
 } from "./LandingSections";
 
@@ -55,25 +53,19 @@ export function LandingView() {
                 <HeroPlayground />
             </section>
 
-            {/* 2. Quick launch */}
-            <QuickLaunch />
+            {/* 2. Tool picker */}
+            <ToolPicker />
 
-            {/* 3. Tool index ledger */}
-            <ToolIndex />
-
-            {/* 4. How it works */}
+            {/* 3. How it works */}
             <HowItWorks />
 
-            {/* 5. Under the hood */}
-            <UnderTheHood />
-
-            {/* 6. Zero upload statement */}
+            {/* 4. Zero upload statement */}
             <ZeroStatement />
 
-            {/* 7. Featured flows */}
+            {/* 5. Featured flows */}
             <FeaturedFlows />
 
-            {/* 8. FAQ + closing CTA */}
+            {/* 6. FAQ + closing CTA */}
             <FaqSection />
             <ClosingCta />
         </main>
